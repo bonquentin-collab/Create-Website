@@ -3,8 +3,11 @@ import { creerTable, part, total } from './captable.js';
 
 export const clamp = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 
-export function nouvellePartie() {
+// langue : 'fr' ou 'en' ; pays : un cadre national ('fr', 'de', 'nl', 'es', 'it').
+export function nouvellePartie({ langue = 'fr', pays = 'fr' } = {}) {
   return {
+    langue,
+    pays,
     mois: 0,
     tresorerie: 140_000,
     burn: 22_000,
@@ -14,8 +17,8 @@ export function nouvellePartie() {
     jauges: { equipe: 60, produit: 45, investisseurs: 55 },
     etape: 0,
     table: creerTable([
-      { id: 'vous', nom: 'Vous', categorie: 'fondateur', actions: 600_000 },
-      { id: 'ines', nom: 'Inès, cofondatrice', categorie: 'fondateur', actions: 400_000 },
+      { id: 'vous', nom: { fr: 'Vous', en: 'You' }, categorie: 'fondateur', actions: 600_000 },
+      { id: 'ines', nom: { fr: '{cofondatrice}, cofondatrice', en: '{cofondatrice}, co-founder' }, categorie: 'fondateur', actions: 400_000 },
     ]),
     notes: [],
     dette: null,

@@ -1,13 +1,16 @@
 // Cartes ordinaires du jeu. Dans les textes, [[id|mot]] renvoie au lexique.
 // Une carte : { id, qui, texte, g: { label, effet(e, rng) }, d: {…}, cond(e), poids, unique, delai, force }
 import { bouger, diluer, noter, partVous, voixDuBoard, investi } from '../../etat.js';
+import { L } from '../../i18n.js';
+
+const ken = (x) => (Math.abs(x) >= 1e6 ? `€${(x / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })}M` : `€${Math.round(x / 1000).toLocaleString('en-GB')}k`);
 import { annuler, emettre, ceder, part, total } from '../../captable.js';
 
 const k = (x) => `${Math.round(x / 1000).toLocaleString('fr-FR')} k€`;
 const aInvestisseurs = (e) => e.table.some((d) => d.categorie === 'investisseur');
 const ines = (e) => e.table.find((d) => d.id === 'ines');
 
-// Départ d'Inès : avec vesting, elle rend ce qui n'est pas acquis ; sans, elle garde tout.
+// Départ d'{cofondatrice} : avec vesting, elle rend ce qui n'est pas acquis ; sans, elle garde tout.
 function departInes(e) {
   const d = ines(e);
   if (!d) return;
@@ -17,14 +20,15 @@ function departInes(e) {
     const acquis = e.mois < 12 ? 0 : Math.min(1, e.mois / 48);
     const rendues = d.actions * (1 - acquis);
     diluer(e, annuler(e.table, 'ines', rendues), {
-      titre: 'Inès part, le vesting joue',
-      texte: `Au mois ${e.mois}, Inès a acquis ${Math.round(acquis * 100)} % de ses actions. Les ${Math.round(rendues).toLocaleString('fr-FR')} autres sont annulées : la part de chacun remonte (on parle de relution).`,
+      titre: '{cofondatrice} part, le vesting joue',
+      texte: L(`Au mois ${e.mois}, {cofondatrice} a acquis ${Math.round(acquis * 100)} % de ses actions. Les ${Math.round(rendues).toLocaleString('fr-FR')} autres sont annulées : la part de chacun remonte (on parle de relution).`,
+        `In month ${e.mois}, {cofondatrice} has vested ${Math.round(acquis * 100)}% of her shares. The other ${Math.round(rendues).toLocaleString('en-GB')} are cancelled: everyone's stake goes up (this is called accretion).`),
     });
     bouger(e, { equipe: -10 });
   } else {
     e.drapeaux.capitalMort = true;
     noter(e, {
-      type: 'clause', titre: 'Inès part avec toutes ses actions',
+      type: 'clause', titre: '{cofondatrice} part avec toutes ses actions',
       texte: "Sans vesting, elle garde sa part entière sans plus travailler dans l'entreprise. Les investisseurs y voient du capital mort : vos prochaines valorisations baissent de 25 %.",
       terme: 'vesting',
     });
@@ -37,33 +41,33 @@ export const CARTES = [
   {
     id: 'pacte-vesting', qui: 'ines', force: true, unique: true, sansTemps: false,
     texte: "« Avant d'aller voir des investisseurs, je propose qu'on mette nos actions sous [[vesting|vesting]] : 4 ans, avec 1 an de [[cliff|cliff]]. Si l'un de nous part tôt, il rend ce qui n'est pas acquis. Ce n'est pas que je doute de toi. Enfin, un peu de moi. »",
-    g: { label: 'On se fait confiance', effet: (e) => { e.drapeaux.vesting = false; bouger(e, { equipe: 5 }); noter(e, { type: 'clause', titre: 'Pas de vesting', texte: "Vos actions et celles d'Inès vous sont acquises dès aujourd'hui. Si l'une de vous part, elle garde tout.", terme: 'vesting' }); } },
+    g: { label: 'On se fait confiance', effet: (e) => { e.drapeaux.vesting = false; bouger(e, { equipe: 5 }); noter(e, { type: 'clause', titre: 'Pas de vesting', texte: "Vos actions et celles d'{cofondatrice} vous sont acquises dès aujourd'hui. Si l'une de vous part, elle garde tout.", terme: 'vesting' }); } },
     d: { label: 'Signer le vesting', effet: (e) => { e.drapeaux.vesting = true; e.drapeaux.debutVesting = e.mois; bouger(e, { investisseurs: 8 }); noter(e, { type: 'clause', titre: 'Vesting de 4 ans, cliff de 1 an', texte: 'Vos actions vous sont acquises au fil du temps. Les investisseurs adorent : ça protège la boîte si un fondateur part.', terme: 'vesting' }); } },
   },
   {
     id: 'bsa-air', qui: 'gerard', force: true, unique: true,
-    texte: "« J'ai revendu ma boîte en 2014, alors je sais reconnaître un bon coup. Je mets 200 k€ avec mes amis, en [[bsaair|BSA AIR]] : [[decote|décote]] de 20 %, [[plafond|plafond de valorisation]] à 2 M€. Ça ne vous dilue pas aujourd'hui, c'est ça qui est beau. »",
+    texte: "« J'ai revendu ma boîte en 2014, alors je sais reconnaître un bon coup. Je mets 200 k€ avec mes amis, en [[bsaair|{convertible}]] : [[decote|décote]] de 20 %, [[plafond|plafond de valorisation]] à 2 M€. Ça ne vous dilue pas aujourd'hui, c'est ça qui est beau. »",
     g: {
       label: 'Négocier un plafond à 4 M€',
       effet: (e, rng) => {
         if (rng() < 0.5) {
-          e.notes.push({ id: 'angels', nom: 'Gérard & co (BSA AIR)', montant: 150_000, decote: 0.2, plafondValo: 4e6 });
+          e.notes.push({ id: 'angels', nom: '{angels} ({convertible})', montant: 150_000, decote: 0.2, plafondValo: 4e6 });
           e.tresorerie += 150_000;
-          noter(e, { type: 'clause', titre: 'BSA AIR de 150 k€, plafond 4 M€', texte: "Gérard accepte un plafond plus haut mais met moins. Votre part ne bouge pas aujourd'hui : le BSA AIR se convertira à la prochaine levée.", terme: 'bsaair', cachee: true });
+          noter(e, { type: 'clause', titre: '{convertible} de 150 k€, plafond 4 M€', texte: "{angel} accepte un plafond plus haut mais met moins. Votre part ne bouge pas aujourd'hui : le {convertible} se convertira à la prochaine levée.", terme: 'bsaair', cachee: true });
         } else {
           bouger(e, { investisseurs: -5 });
-          noter(e, { type: 'evenement', titre: 'Gérard part jouer au golf', texte: "Il trouve votre contre-proposition « très 2021 ». Pas d'argent, mais pas de dilution non plus." });
+          noter(e, { type: 'evenement', titre: '{angel} part jouer au golf', texte: "Il trouve votre contre-proposition « très 2021 ». Pas d'argent, mais pas de dilution non plus." });
         }
       },
     },
-    h: { label: 'Refuser : pas d’angels pour l’instant', effet: (e) => { bouger(e, { investisseurs: -3, equipe: 3 }); noter(e, { type: 'evenement', titre: 'Pas de BSA AIR', texte: 'Vous gardez 60 %, mais avec très peu de trésorerie : la Seed arrivera vite.' }); } },
+    h: { label: 'Refuser : pas d’angels pour l’instant', effet: (e) => { bouger(e, { investisseurs: -3, equipe: 3 }); noter(e, { type: 'evenement', titre: 'Pas de {convertible}', texte: 'Vous gardez 60 %, mais avec très peu de trésorerie : la Seed arrivera vite.' }); } },
     d: {
       label: 'Signer à 2 M€ de plafond',
       effet: (e) => {
-        e.notes.push({ id: 'angels', nom: 'Gérard & co (BSA AIR)', montant: 200_000, decote: 0.2, plafondValo: 2e6 });
+        e.notes.push({ id: 'angels', nom: '{angels} ({convertible})', montant: 200_000, decote: 0.2, plafondValo: 2e6 });
         e.tresorerie += 200_000;
         bouger(e, { investisseurs: 5 });
-        noter(e, { type: 'clause', titre: 'BSA AIR de 200 k€, plafond 2 M€', texte: "Votre part reste à 60 % aujourd'hui. Mais à la prochaine levée, Gérard convertira comme si l'entreprise valait au plus 2 M€.", terme: 'bsaair', cachee: true });
+        noter(e, { type: 'clause', titre: '{convertible} de 200 k€, plafond 2 M€', texte: "Votre part reste à 60 % aujourd'hui. Mais à la prochaine levée, {angel} convertira comme si l'entreprise valait au plus 2 M€.", terme: 'bsaair', cachee: true });
       },
     },
   },
@@ -72,22 +76,22 @@ export const CARTES = [
   {
     id: 'ines-part', qui: 'ines', unique: true, poids: 0.8,
     cond: (e) => e.mois >= 9 && e.mois <= 40 && !!ines(e) && !e.drapeaux.inesPartie,
-    texte: "« J'ai reçu une offre d'un grand groupe. Un vrai salaire, des tickets resto, une mutuelle. Je crois que j'ai besoin de dormir. Je pars. »",
+    texte: "« J'ai reçu une offre d'un grand groupe. Un vrai salaire, {avantages}. Je crois que j'ai besoin de dormir. Je pars. »",
     g: { label: 'La laisser partir', effet: (e) => departInes(e) },
-    h: { label: 'Lui proposer un temps partiel', effet: (e, rng) => { if (rng() < 0.7) { e.burn -= 2_000; bouger(e, { equipe: -4, produit: -4 }); noter(e, { type: 'evenement', titre: 'Inès passe à mi-temps', texte: 'Elle garde ses actions et son vesting continue. Les investisseurs n’adorent pas une cofondatrice à mi-temps.' }); bouger(e, { investisseurs: -5 }); } else departInes(e); } },
+    h: { label: 'Lui proposer un temps partiel', effet: (e, rng) => { if (rng() < 0.7) { e.burn -= 2_000; bouger(e, { equipe: -4, produit: -4 }); noter(e, { type: 'evenement', titre: '{cofondatrice} passe à mi-temps', texte: 'Elle garde ses actions et son vesting continue. Les investisseurs n’adorent pas une cofondatrice à mi-temps.' }); bouger(e, { investisseurs: -5 }); } else departInes(e); } },
     d: {
-      label: 'La retenir : salaire et BSPCE',
+      label: 'La retenir : salaire et {stockOptions}',
       effet: (e, rng) => {
-        if (rng() < 0.55) { e.burn += 5_000; bouger(e, { equipe: 10 }); noter(e, { type: 'evenement', titre: 'Inès reste', texte: "Elle reste, avec un salaire décent. Le burn augmente de 5 k€ par mois." }); }
+        if (rng() < 0.55) { e.burn += 5_000; bouger(e, { equipe: 10 }); noter(e, { type: 'evenement', titre: '{cofondatrice} reste', texte: "Elle reste, avec un salaire décent. Le burn augmente de 5 k€ par mois." }); }
         else departInes(e);
       },
     },
   },
   {
     id: 'vp-sales', qui: 'cto', cond: (e) => e.etape >= 1, unique: true,
-    texte: "« J'ai rencontré une VP Sales incroyable. Elle a doublé le chiffre d'affaires de sa dernière boîte. Elle veut 180 k€ par an et 2 % en [[bspce|BSPCE]]. »",
+    texte: "« J'ai rencontré une VP Sales incroyable. Elle a doublé le chiffre d'affaires de sa dernière boîte. Elle veut 180 k€ par an et 2 % en [[bspce|{stockOptions}]]. »",
     g: { label: 'Trop cher', effet: (e) => bouger(e, { equipe: -5 }) },
-    h: { label: 'Un profil junior, sans BSPCE', effet: (e) => { e.burn += 6_000; e.croissanceBonus += 0.02; } },
+    h: { label: 'Un profil junior, sans {stockOptions}', effet: (e) => { e.burn += 6_000; e.croissanceBonus += 0.02; } },
     d: {
       label: "L'embaucher",
       effet: (e, rng) => {
@@ -97,11 +101,11 @@ export const CARTES = [
         const pool = e.table.find((d) => d.id === 'esop');
         const besoin = total(e.table) * 0.02;
         if (!pool || pool.actions < besoin) {
-          diluer(e, emettre(e.table, { id: 'esop', nom: 'Pool BSPCE (salariés)', categorie: 'esop', actions: besoin }), {
-            titre: 'BSPCE hors pool pour la VP Sales',
-            texte: "Le pool BSPCE ne suffisait pas : on a créé 2 % de BSPCE en plus. Tout le monde est dilué, vous compris.",
+          diluer(e, emettre(e.table, { id: 'esop', nom: '{pool}', categorie: 'esop', actions: besoin }), {
+            titre: '{stockOptions} hors pool pour la VP Sales',
+            texte: "Le pool de {stockOptions} ne suffisait pas : on a créé 2 % de {stockOptions} en plus. Tout le monde est dilué, vous compris.",
           });
-        } else noter(e, { type: 'evenement', titre: 'La VP Sales arrive', texte: 'Ses BSPCE sont pris dans le pool existant : pas de nouvelle dilution, le pool avait été payé avant.' });
+        } else noter(e, { type: 'evenement', titre: 'La VP Sales arrive', texte: 'Ses {stockOptions} sont pris dans le pool existant : pas de nouvelle dilution, le pool avait été payé avant.' });
       },
     },
   },
@@ -110,11 +114,11 @@ export const CARTES = [
     texte: "« Ta meilleure développeuse a une offre d'un géant américain : +40 % de salaire et un toboggan dans les bureaux. »",
     g: { label: 'On ne peut pas suivre', effet: (e) => bouger(e, { equipe: -14, produit: -10 }) },
     h: { label: 'Augmentation de 15 %', effet: (e) => { e.burn += 1_500; bouger(e, { equipe: 3 }); } },
-    d: { label: 'Contre-offre en BSPCE', effet: (e) => { e.burn += 2_000; bouger(e, { equipe: 8 }); } },
+    d: { label: 'Contre-offre en {stockOptions}', effet: (e) => { e.burn += 2_000; bouger(e, { equipe: 8 }); } },
   },
   {
     id: 'burnout', qui: 'mere', delai: 16,
-    texte: "« Tu as une petite mine. Tu dors combien d'heures ? Ton cousin, lui, est chez EDF et il a des RTT. »",
+    texte: "« Tu as une petite mine. Tu dors combien d'heures ? Ton cousin, lui, est {cousinStable}. »",
     g: { label: 'Prendre deux semaines', effet: (e) => bouger(e, { equipe: 8, produit: -4 }) },
     d: { label: "Je tiendrai", effet: (e) => bouger(e, { equipe: -10, produit: 4 }) },
   },
@@ -126,15 +130,15 @@ export const CARTES = [
   },
   {
     id: 'pool-refresh', qui: voixDuBoard, unique: true, cond: (e) => e.etape >= 2,
-    texte: "« Pour recruter les profils seniors du plan, il faut recharger le [[bspce|pool BSPCE]] de 5 %. Maintenant, avant la prochaine levée. »",
+    texte: "« Pour recruter les profils seniors du plan, il faut recharger le [[bspce|pool de {stockOptions}]] de 5 %. Maintenant, avant la prochaine levée. »",
     g: { label: 'Refuser', effet: (e) => bouger(e, { equipe: -10, investisseurs: -8 }) },
-    h: { label: 'Recharger de 2 % seulement', effet: (e) => { const T = total(e.table); diluer(e, emettre(e.table, { id: 'esop', nom: 'Pool BSPCE (salariés)', categorie: 'esop', actions: T * 0.02 / 0.98 }), { titre: 'Recharge du pool BSPCE (+2 %)', texte: 'Un compromis : moins de dilution, mais moins de marge pour recruter.' }); bouger(e, { equipe: 4, investisseurs: -2 }); } },
+    h: { label: 'Recharger de 2 % seulement', effet: (e) => { const T = total(e.table); diluer(e, emettre(e.table, { id: 'esop', nom: '{pool}', categorie: 'esop', actions: T * 0.02 / 0.98 }), { titre: 'Recharge du pool de {stockOptions} (+2 %)', texte: 'Un compromis : moins de dilution, mais moins de marge pour recruter.' }); bouger(e, { equipe: 4, investisseurs: -2 }); } },
     d: {
       label: 'Recharger le pool',
       effet: (e) => {
         const T = total(e.table);
-        diluer(e, emettre(e.table, { id: 'esop', nom: 'Pool BSPCE (salariés)', categorie: 'esop', actions: T * 0.05 / 0.95 }), {
-          titre: 'Recharge du pool BSPCE (+5 %)',
+        diluer(e, emettre(e.table, { id: 'esop', nom: '{pool}', categorie: 'esop', actions: T * 0.05 / 0.95 }), {
+          titre: 'Recharge du pool de {stockOptions} (+5 %)',
           texte: "Les nouvelles actions du pool diluent tous les actionnaires existants. Fait juste avant une levée, c'est vous, et non le nouveau fonds, qui en payez le prix.",
         });
         bouger(e, { equipe: 10, investisseurs: 5 });
@@ -160,16 +164,16 @@ export const CARTES = [
   },
   {
     id: 'fuite', qui: 'avocat', unique: true, cond: (e) => e.mois >= 6,
-    texte: "« Une faille a exposé les adresses e-mail de vos clients. Le règlement européen vous donne 72 heures pour prévenir la CNIL. Je facture la consultation 450 € de l'heure, au fait. »",
+    texte: "« Une faille a exposé les adresses e-mail de vos clients. Le règlement européen vous donne 72 heures pour prévenir {regulateurDonnees}. Je facture la consultation 450 € de l'heure, au fait. »",
     g: {
       label: 'Corriger discrètement',
       effet: (e, rng) => { if (rng() < 0.5) e.file.push({ id: 'scandale' }); else bouger(e, { produit: 2 }); },
     },
-    d: { label: 'Prévenir la CNIL et les clients', effet: (e) => { e.tresorerie -= 15_000; e.mrr *= 0.96; bouger(e, { equipe: -3, investisseurs: 6 }); } },
+    d: { label: 'Prévenir {regulateurDonnees} et les clients', effet: (e) => { e.tresorerie -= 15_000; e.mrr *= 0.96; bouger(e, { equipe: -3, investisseurs: 6 }); } },
   },
   {
     id: 'scandale', qui: 'marche', force: true, unique: true,
-    texte: "Un journaliste révèle la fuite que vous aviez cachée. Les clients résilient, la CNIL ouvre une enquête, et Marc-Antoine fait semblant de ne pas vous connaître.",
+    texte: "Un journaliste révèle la fuite que vous aviez cachée. Les clients résilient, {regulateurDonnees} ouvre une enquête, et {flatteur} fait semblant de ne pas vous connaître.",
     g: { label: 'Faire son mea culpa', effet: (e) => { e.mrr *= 0.7; bouger(e, { investisseurs: -20, equipe: -10 }); } },
     d: { label: 'Accuser un stagiaire', effet: (e) => { e.mrr *= 0.75; bouger(e, { investisseurs: -15, equipe: -25 }); } },
   },
@@ -253,10 +257,10 @@ export const CARTES = [
   // ───────── Expansion ─────────
   {
     id: 'allemagne', qui: voixDuBoard, unique: true, cond: (e) => e.etape >= 1,
-    texte: "« L'Allemagne, c'est le plus gros marché d'Europe. Ouvrez Berlin. Prévoyez juste quelqu'un qui parle allemand. »",
+    texte: "« Le grand marché voisin, c'est {paysExpansion}. Ouvrez un bureau à {villeExpansion}. Prévoyez juste quelqu'un qui parle {langueExpansion}. »",
     g: { label: 'Pas maintenant', effet: (e) => bouger(e, { produit: 4, investisseurs: -4 }) },
     h: { label: 'Passer par un partenaire local', effet: (e) => { e.burn += 6_000; e.croissanceBonus += 0.02; e.mrr *= 0.98; } },
-    d: { label: 'Ouvrir Berlin', effet: (e, rng) => { e.burn += 22_000; if (rng() < 0.6) e.croissanceBonus += 0.05; else bouger(e, { equipe: -10 }); } },
+    d: { label: 'Ouvrir {villeExpansion}', effet: (e, rng) => { e.burn += 22_000; if (rng() < 0.6) e.croissanceBonus += 0.05; else bouger(e, { equipe: -10 }); } },
   },
   {
     id: 'usa', qui: 'marcantoine', unique: true, cond: (e) => e.etape >= 2,
@@ -282,22 +286,22 @@ export const CARTES = [
   },
   {
     id: 'cfo', qui: 'marcantoine', unique: true, cond: (e) => e.board.investisseurs >= 2 && investi(e, 'ma-'),
-    texte: "« Je te présente Hugues, un CFO de mon réseau. Brillant. Il commence lundi, j'ai déjà prévenu ton équipe. »",
+    texte: "« Je te présente {cfo}, un CFO de mon réseau. Brillant. Il commence lundi, j'ai déjà prévenu ton équipe. »",
     g: { label: 'Je choisis mon CFO', effet: (e) => bouger(e, { investisseurs: -12 }) },
-    h: { label: 'Hugues, mais à temps partagé', effet: (e) => { e.burn += 6_000; bouger(e, { investisseurs: 4 }); } },
-    d: { label: 'Bienvenue, Hugues', effet: (e) => { e.burn += 14_000; bouger(e, { investisseurs: 10, equipe: -6 }); } },
+    h: { label: '{cfo}, mais à temps partagé', effet: (e) => { e.burn += 6_000; bouger(e, { investisseurs: 4 }); } },
+    d: { label: 'Bienvenue, {cfo}', effet: (e) => { e.burn += 14_000; bouger(e, { investisseurs: 10, equipe: -6 }); } },
   },
   {
     id: 'bpi', qui: 'bpi', unique: true, cond: (e) => e.mois >= 2,
-    texte: "« Bonjour ! Votre projet est éligible à une aide à l'innovation : 150 k€, moitié subvention, moitié avance remboursable. Il y a juste un dossier de 40 pages. »",
+    texte: "« Bonjour ! Votre projet est éligible à {aideInnovation}. Il y a juste un dossier de 40 pages. »",
     g: { label: 'Pas le temps', effet: () => {} },
-    d: { label: 'Remplir le dossier', effet: (e) => { e.tresorerie += 150_000; bouger(e, { equipe: -4 }); noter(e, { type: 'clause', titre: 'Aide Bpifrance de 150 k€', texte: "De l'argent non dilutif : il ne coûte aucune part du capital. Toujours à prendre avant de lever.", }); } },
+    d: { label: 'Remplir le dossier', effet: (e) => { e.tresorerie += 150_000; bouger(e, { equipe: -4 }); noter(e, { type: 'clause', titre: 'Aide {agence} de 150 k€', texte: "De l'argent non dilutif : il ne coûte aucune part du capital. Toujours à prendre avant de lever.", }); } },
   },
   {
     id: 'venture-debt', qui: voixDuBoard, unique: true, cond: (e) => e.etape >= 1 && e.derniere,
-    texte: (e) => `« Une banque peut vous prêter ${k(Math.min(2e6, e.derniere.montant * 0.4))} en [[venturedebt|venture debt]], sur 36 mois, avec des BSA lui donnant 1 % du capital. Presque pas de dilution. »`,
+    texte: (e) => `« Une banque peut vous prêter ${k(Math.min(2e6, e.derniere.montant * 0.4))} en [[venturedebt|venture debt]], sur 36 mois, avec des {warrants} lui donnant 1 % du capital. Presque pas de dilution. »`,
     g: { label: 'Pas de dette', effet: () => {} },
-    h: { label: 'Un prêt deux fois plus petit', effet: (e) => { const montant = Math.min(1e6, e.derniere.montant * 0.2); e.tresorerie += montant; e.dette = { montant, mensualite: (montant * 1.12) / 36, restant: 36 }; noter(e, { type: 'clause', titre: `Venture debt de ${k(montant)}`, texte: 'Sans BSA cette fois : la banque se contente des intérêts sur un petit montant.', terme: 'venturedebt' }); } },
+    h: { label: 'Un prêt deux fois plus petit', effet: (e) => { const montant = Math.min(1e6, e.derniere.montant * 0.2); e.tresorerie += montant; e.dette = { montant, mensualite: (montant * 1.12) / 36, restant: 36 }; noter(e, { type: 'clause', titre: L(`Venture debt de ${k(montant)}`, `${ken(montant)} venture debt`), texte: 'Sans {warrants} cette fois : la banque se contente des intérêts sur un petit montant.', terme: 'venturedebt' }); } },
     d: {
       label: 'Signer le prêt',
       effet: (e) => {
@@ -305,9 +309,10 @@ export const CARTES = [
         e.tresorerie += montant;
         e.dette = { montant, mensualite: (montant * 1.12) / 36, restant: 36 };
         const T = total(e.table);
-        diluer(e, emettre(e.table, { id: 'banque', nom: 'Banque (BSA)', categorie: 'investisseur', actions: (T * 0.01) / 0.99 }), {
-          titre: 'BSA de la banque (1 %)',
-          texte: `La banque reçoit des BSA pour 1 % du capital. Le reste est un prêt : ${k((montant * 1.12) / 36)} à rembourser chaque mois pendant 36 mois.`,
+        diluer(e, emettre(e.table, { id: 'banque', nom: L('Banque ({warrants})', 'Bank ({warrants})'), categorie: 'investisseur', actions: (T * 0.01) / 0.99 }), {
+          titre: '{warrants} de la banque (1 %)',
+          texte: L(`La banque reçoit des {warrants} pour 1 % du capital. Le reste est un prêt : ${k((montant * 1.12) / 36)} à rembourser chaque mois pendant 36 mois.`,
+            `The bank receives {warrants} for 1% of the company. The rest is a loan: ${ken((montant * 1.12) / 36)} to repay every month for 36 months.`),
         });
       },
     },
@@ -321,7 +326,7 @@ export const CARTES = [
       effet: (e) => {
         const n = e.table.find((d) => d.id === 'vous').actions * 0.05;
         e.encaisse += n * e.derniere.prix * 0.8;
-        diluer(e, ceder(e.table, 'vous', 'secondaire', 'Altitude (secondaire)', n), {
+        diluer(e, ceder(e.table, 'vous', 'secondaire', L('Altitude (secondaire)', 'Altitude (secondary)'), n), {
           titre: 'Vente secondaire de 5 % de vos actions',
           texte: "Ce n'est pas une dilution : vous avez vendu. L'argent est dans votre poche et vous restera quoi qu'il arrive.",
         });
@@ -334,7 +339,7 @@ export const CARTES = [
       effet: (e) => {
         const n = e.table.find((d) => d.id === 'vous').actions * 0.1;
         e.encaisse += n * e.derniere.prix * 0.8;
-        diluer(e, ceder(e.table, 'vous', 'secondaire', 'Altitude (secondaire)', n), {
+        diluer(e, ceder(e.table, 'vous', 'secondaire', L('Altitude (secondaire)', 'Altitude (secondary)'), n), {
           titre: 'Vente secondaire de 10 % de vos actions',
           texte: "Ce n'est pas une dilution : vous avez vendu. L'argent est dans votre poche et vous restera quoi qu'il arrive.",
         });
@@ -353,9 +358,10 @@ export const CARTES = [
         const T = total(e.table);
         const prix = 4e6 / T;
         e.tresorerie += 300_000;
-        diluer(e, emettre(e.table, { id: 'foule', nom: 'Crowdfunding (600 actionnaires)', categorie: 'investisseur', actions: 300_000 / prix }), {
+        diluer(e, emettre(e.table, { id: 'foule', nom: L('Crowdfunding (600 actionnaires)', 'Crowdfunding (600 shareholders)'), categorie: 'investisseur', actions: 300_000 / prix }), {
           titre: 'Crowdfunding : 300 k€ à 4 M€',
-          texte: `300 000 € ÷ ${prix.toFixed(2)} € par action = ${Math.round(300_000 / prix).toLocaleString('fr-FR')} actions nouvelles. Les fonds n'aiment pas les tables avec 600 lignes.`,
+          texte: L(`300 000 € ÷ ${prix.toFixed(2)} € par action = ${Math.round(300_000 / prix).toLocaleString('fr-FR')} actions nouvelles. Les fonds n'aiment pas les tables avec 600 lignes.`,
+            `€300,000 ÷ €${prix.toFixed(2)} per share = ${Math.round(300_000 / prix).toLocaleString('en-GB')} new shares. Funds dislike cap tables with 600 rows.`),
         });
         bouger(e, { produit: 5, investisseurs: -10 });
       },
@@ -365,16 +371,16 @@ export const CARTES = [
 ];
 
 export const ROLES = {
-  ines: { nom: 'Inès', role: 'votre cofondatrice' },
-  marcantoine: { nom: 'Marc-Antoine', role: 'associé chez Marc-Antoine Capital, « mais appelle-moi Marco »' },
-  claire: { nom: 'Claire', role: 'associée chez Granit Ventures, lit les annexes' },
-  gerard: { nom: 'Gérard', role: 'business angel, a revendu sa boîte en 2014' },
-  avocat: { nom: 'Maître Jean-Pierre', role: "votre avocat, facturé à l'heure" },
-  bpi: { nom: 'Nadia', role: 'chargée d’affaires Bpifrance' },
+  ines: { nom: '{cofondatrice}', role: 'votre cofondatrice' },
+  marcantoine: { nom: '{flatteur}', role: 'associé chez {fondsFlatteur}, « mais appelle-moi {surnomFlatteur} »' },
+  claire: { nom: '{claire}', role: 'associée chez Granit Ventures, lit les annexes' },
+  gerard: { nom: '{angel}', role: 'business angel, a revendu sa boîte en 2014' },
+  avocat: { nom: '{avocat}', role: "votre avocat, facturé à l'heure" },
+  bpi: { nom: '{agent}', role: 'chargée d’affaires {agence}' },
   mere: { nom: 'Maman', role: 'au téléphone, comme chaque dimanche' },
-  cto: { nom: 'Théo', role: 'votre CTO' },
-  corporate: { nom: 'Sophie', role: "directrice de l'innovation chez Hexaflow" },
-  croissance: { nom: 'Bertrand', role: 'associé chez Altitude Growth' },
+  cto: { nom: '{cto}', role: 'votre CTO' },
+  corporate: { nom: '{corpo}', role: "directrice de l'innovation chez Hexaflow" },
+  croissance: { nom: '{croissance}', role: 'associé chez Altitude Growth' },
   marche: { nom: 'Le marché', role: 'imprévisible, comme toujours' },
 };
 

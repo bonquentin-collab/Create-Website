@@ -30,7 +30,7 @@ export function poolPreMoney({ actionsExistantes, poolExistant, cible, montant, 
 function trouverPool(t) {
   let esop = t.find((d) => d.id === 'esop');
   if (!esop) {
-    esop = { id: 'esop', nom: 'Pool BSPCE (salariés)', categorie: 'esop', actions: 0, pref: null };
+    esop = { id: 'esop', nom: '{pool}', categorie: 'esop', actions: 0, pref: null }; // nom résolu selon le pays
     t.push(esop);
   }
   return esop;

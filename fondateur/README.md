@@ -1,6 +1,6 @@
 # Dilution, le jeu du fondateur
 
-Un jeu de cartes sur le parcours d'un fondateur de startup : chaque mois, une situation qu'on tire à gauche, à droite
+Un jeu de cartes, en français ou en anglais, sur le parcours d'un fondateur de startup : chaque mois, une situation qu'on tire à gauche, à droite
 ou, quand il y a une option intermédiaire, vers le haut. Les choix sont expliqués la première fois, puis la carte suffit
 (« Afficher les choix » et les flèches du clavier restent disponibles). Vous levez des fonds, choisissez vos investisseurs, recrutez, survivez aux crises… et découvrez à la vente ce que
 vous touchez vraiment.
@@ -44,30 +44,61 @@ En ligne : https://bonquentin-collab.github.io/Create-Website/fondateur/
   - le mode prof : surligne les clauses piégeuses et signale toute la dilution, même différée ;
   - l'écran de fin : ce que vous pensiez toucher, ce que vous touchez, le film de la dilution et la cascade.
 
+## Langues et pays
+
+Au début de chaque partie, le joueur choisit sa **langue** (français ou anglais) et le **pays** de sa start-up. Les deux
+sont indépendants : on peut jouer en anglais une start-up allemande.
+
+Le pays change le vocabulaire et quelques règles, dans les deux langues :
+
+| Pays | Société | Prêt convertible | Options salariés | Financement public | Crédit R&D | Notaire à chaque levée |
+| --- | --- | --- | --- | --- | --- | --- |
+| France | SAS | BSA AIR | BSPCE | Bpifrance | JEI | non |
+| Allemagne | GmbH | Wandeldarlehen | VSOP | KfW | Forschungszulage | oui |
+| Pays-Bas | BV | converteerbare lening | certificats STAK | RVO (Innovatiekrediet) | WBSO | oui |
+| Espagne | SL | préstamo convertible | stock options | ENISA | déduction I+D | oui |
+| Italie | Srl | SFP convertibles | stock option | Invitalia (Smart&Start) | credito d'imposta R&S | oui |
+
+Il change aussi le nom des personnages (Inès devient Lena à Berlin, Sanne à Amsterdam…), le marché voisin où
+s'étendre, l'autorité de protection des données, l'autorité de la concurrence, l'administration fiscale et quelques
+clins d'œil (le cousin « chez EDF avec ses RTT » devient « chez Siemens, avec 30 jours de congés »).
+
 ## Fichiers
 
 | Fichier | Rôle |
 | --- | --- |
 | `index.html` | la page du jeu |
 | `css/style.css`, `css/jeu.css` | système visuel (feutre bleu, papier, surligneurs, galette) |
-| `js/captable.js` | moteur de cap table, sans DOM : levées, pool, anti-dilution, BSA AIR, cascade |
-| `js/etat.js` | état d'une partie et petits outils (jauges, journal, dilution expliquée) |
+| `js/captable.js` | moteur de cap table, sans DOM : levées, pool, anti-dilution, convertibles, cascade |
+| `js/etat.js` | état d'une partie (langue, pays, jauges, journal, dilution expliquée) |
 | `js/moteur.js` | règles : mois qui passent, levées et offres, ventes, fins, aperçus, décryptage |
-| `js/cadres/` | cadres nationaux (`fr.js`) : noms des instruments, usages, financements locaux |
-| `js/contenus/fr/` | cartes, dilemmes (`dilemmes.js`), cartes de conséquences (`suites.js`), personnages, textes, lexique et mise en forme en français |
-| `js/ui.js` | interface : situation, cartes de choix, table des offres, fenêtres pédagogiques |
+| `js/i18n.js` | langue et vocabulaire local : textes bilingues, étiquettes `{convertible}`, `{agence}`… |
+| `js/cadres/` | un fichier par pays : vocabulaire en français et en anglais, personnages, notaire |
+| `js/contenus/fr/` | logique et textes français des cartes, dilemmes (`dilemmes.js`), conséquences (`suites.js`), lexique |
+| `js/contenus/en/` | textes anglais : cartes (par identifiant), journal, lexique, personnages |
+| `js/contenus/index.js` | assemble les contenus dans la langue choisie ; cartes générées (levées, ventes) et fins |
+| `js/format.js`, `js/ui-textes.js` | nombres et textes de l'interface dans chaque langue |
+| `js/ui.js` | interface : accueil, situation, cartes de choix, table des offres, fenêtres pédagogiques |
 | `js/portraits.js`, `js/galette.js`, `js/icones.js` | dessins en SVG |
 | `maquettes/` | maquettes d'intention (HTML et captures) |
 
-## Ajouter un autre pays
+La logique d'une carte (conditions, effets, conséquences) n'est écrite qu'une fois, dans `contenus/fr/`. Dans les
+textes, tout ce qui dépend du pays est une étiquette entre accolades, remplie au moment de l'affichage.
 
-Le moteur ne manipule que des notions neutres (`convertible`, `stockOptions`, préférences…). Pour un cadre européen ou
-un autre pays :
+## Ajouter un pays
 
-1. copier `js/cadres/fr.js` (par exemple en `de.js`) et l'enregistrer dans `js/cadres/index.js` ;
-2. créer `js/contenus/<langue>/` sur le modèle de `contenus/fr/` (cartes universelles traduites, cartes propres au pays,
-   lexique avec les noms locaux : VSOP, Wandeldarlehen…) ;
-3. importer ces contenus dans `js/ui.js` à la place de `contenus/fr/`.
+1. copier `js/cadres/de.js` (par exemple en `pt.js`), remplir le vocabulaire en français et en anglais, les personnages
+   et `notaire` ;
+2. l'enregistrer dans `js/cadres/index.js`.
+
+Les tests vérifient qu'il ne manque aucune étiquette et qu'aucune `{…}` ne reste à l'écran.
+
+## Ajouter une langue
+
+1. ajouter la langue dans `LANGUES` (`js/i18n.js`), ses textes d'interface dans `js/ui-textes.js` et ses nombres dans
+   `js/format.js` ;
+2. créer `js/contenus/<langue>/` sur le modèle de `contenus/en/` et le brancher dans `js/contenus/index.js` ;
+3. ajouter, dans chaque cadre de `js/cadres/`, le vocabulaire dans cette langue.
 
 ## Simplifications assumées
 

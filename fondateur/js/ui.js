@@ -1,10 +1,12 @@
-// Interface du jeu : la situation, les cartes de choix, la table des offres et les fenêtres pédagogiques.
+// Interface du jeu : accueil (langue et pays), situation, cartes de choix, table des offres, fenêtres pédagogiques.
 import { nouvellePartie, partVous, runway, jauges, feve } from './etat.js';
 import { piocher, jouer, apercu, decrypter, options, agirLevee, composerTour, SEUIL_SUIVEUR } from './moteur.js';
 import { cascade } from './captable.js';
-import { contenus, lignesTermSheet, ACCROCHES, ISSUES_NEGO, semaines } from './contenus/fr/index.js';
-import { terme } from './contenus/fr/lexique.js';
-import { euros, eurosPrecis, pct, nombre, mois } from './contenus/fr/format.js';
+import { contenusPour, lignesTermSheet, accroche, issueNego, semaines, nomEtape, texteJournal } from './contenus/index.js';
+import { CADRES } from './cadres/index.js';
+import { loc, LANGUES } from './i18n.js';
+import { formats } from './format.js';
+import { UI } from './ui-textes.js';
 import { portrait } from './portraits.js';
 import { ICONES } from './icones.js';
 import { galette } from './galette.js';
@@ -15,22 +17,76 @@ const stock = {
   ecrire(k, v) { try { localStorage.setItem(k, v); } catch { /* navigation privée */ } },
 };
 
-let e;
+// Choix de langue et de pays : retenus d'une partie à l'autre ; par défaut, la langue du navigateur.
+let langue = stock.lire('dilution-langue') ?? ((navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en');
+let pays = stock.lire('dilution-pays') ?? 'fr';
+if (!LANGUES[langue]) langue = 'fr';
+if (!CADRES[pays]) pays = 'fr';
+
+let e = null;
 let carte;
+let contenus = contenusPour(langue);
+let t = UI[langue];
+let F = formats(langue);
 let prof = stock.lire('dilution-prof') === '1';
 let selection = []; // offres choisies pendant une levée, le chef de file en premier
 let appris = stock.lire('dilution-glisse') === '1'; // le joueur a déjà tiré une carte : plus besoin d'aide
 let voirChoix = false; // « Afficher les choix » demandé pour la carte en cours
 
-const points = (x) => `${x > 0 ? '+' : '−'}${pct(Math.abs(x)).replace(' %', '')} pt`;
-const texteRiche = (t) => (typeof t === 'function' ? t(e) : t ?? '')
-  .replace(/\[\[([a-z]+)\|([^\]]+)\]\]/g, '<button type="button" class="terme" data-terme="$1">$2</button>');
-const libelle = (l) => (typeof l === 'function' ? l(e) : l);
+// Résolution des textes : bilingues, fonctions de l'état, vocabulaire du pays.
+const etatTexte = () => e ?? { langue, pays };
+const x = (v) => loc(etatTexte(), v);
+const jx = (v) => texteJournal(etatTexte(), v);
+const points = (d) => `${d > 0 ? '+' : '−'}${F.pct(Math.abs(d)).replace(/\s?%/, '')} pt`;
+const texteRiche = (v) => x(v).replace(/\[\[([a-z]+)\|([^\]]+)\]\]/g, '<button type="button" class="terme" data-terme="$1">$2</button>');
+const terme = (id) => contenus.lexique.find((l) => l.id === id);
+
+// ───────── Langue et textes fixes de la page ─────────
+
+function appliquerLangue() {
+  contenus = contenusPour(langue);
+  t = UI[langue];
+  F = formats(langue);
+  document.documentElement.lang = langue;
+  document.title = t.titrePage;
+  $('lien-evitement').textContent = t.evitement;
+  $('btn-tableau').textContent = t.tableau;
+  $('btn-journal').textContent = t.journal;
+  $('btn-lexique').textContent = t.lexique;
+  $('btn-prof').textContent = t.prof;
+  $('btn-prof').title = t.profTitre;
+  $('btn-reglages').textContent = CADRES[pays].nom[langue];
+  $('btn-reglages').title = t.reglagesTitre;
+  $('menu').setAttribute('aria-label', t.outils);
+  $('options').setAttribute('aria-label', t.choix);
+  $('pied').textContent = t.pied;
+}
+
+// ───────── Accueil : langue et pays ─────────
+
+function ouvrirAccueil() {
+  appliquerLangue();
+  const boutonsLangue = Object.entries(LANGUES).map(([k, n]) => `<button type="button" class="choix-reglage" data-langue="${k}" aria-pressed="${k === langue}">${n}</button>`).join('');
+  const boutonsPays = Object.values(CADRES).map((c) => {
+    const tm = c.termes[langue];
+    return `<button type="button" class="choix-reglage pays" data-pays="${c.id}" aria-pressed="${c.id === pays}"><strong>${c.nom[langue]}</strong><span>${tm.forme} · ${tm.convertible} · ${tm.stockOptions}</span></button>`;
+  }).join('');
+  ouvrir(`<div class="accueil">
+    <h2>${t.accueilTitre}</h2><p class="sous">${t.accueilSous}</p>
+    <h3>${t.langue}</h3><div class="reglages">${boutonsLangue}</div>
+    <h3>${t.pays}</h3><div class="reglages grille-pays">${boutonsPays}</div>
+    <p class="note">${t.paysNote}</p>
+    <p class="actions"><button class="bouton-plein" type="button" data-action="commencer">${t.commencer}</button></p>
+  </div>`, { large: true });
+}
 
 // ───────── Démarrage ─────────
 
 function demarrer() {
-  e = nouvellePartie();
+  stock.ecrire('dilution-langue', langue);
+  stock.ecrire('dilution-pays', pays);
+  appliquerLangue();
+  e = nouvellePartie({ langue, pays });
   contenus.debut(e);
   construireJauges();
   suivante();
@@ -46,17 +102,17 @@ function suivante() {
 
 // ───────── Jauges ─────────
 
-const NOMS_JAUGES = [['tresorerie', 'Trésorerie'], ['equipe', 'Équipe'], ['produit', 'Produit'], ['investisseurs', 'Investisseurs']];
+const JAUGES = ['tresorerie', 'equipe', 'produit', 'investisseurs'];
 
 function construireJauges() {
-  $('jauges').innerHTML = `${NOMS_JAUGES.map(([k, n]) => `
-    <div class="jauge" data-jauge="${k}" role="meter" aria-label="${n}" aria-valuemin="0" aria-valuemax="100">
+  $('jauges').innerHTML = `${JAUGES.map((k) => `
+    <div class="jauge" data-jauge="${k}" role="meter" aria-label="${t.jauges[k]}" aria-valuemin="0" aria-valuemax="100">
       <i class="apercu"></i>${ICONES[k]}
-      <div class="tube"><i></i></div><span class="nom">${n}</span>
+      <div class="tube"><i></i></div><span class="nom">${t.jauges[k]}</span>
     </div>`).join('')}
-    <button type="button" class="jauge-galette" id="galette" title="Votre part du capital. La fève indique qui contrôle le board. Cliquez pour le tableau de bord.">
+    <button type="button" class="jauge-galette" id="galette" title="${t.galetteTitre}">
       <i class="apercu"></i><span class="dessin"></span>
-      <span><span class="chiffre" id="part"></span><span class="legende">votre part<br>de la galette</span></span>
+      <span><span class="chiffre" id="part"></span><span class="legende">${t.galetteLegende}</span></span>
     </button>`;
   $('galette').addEventListener('click', ouvrirTableau);
 }
@@ -69,7 +125,7 @@ function ordreTable() {
 
 function rendreJauges() {
   const g = jauges(e);
-  for (const [k] of NOMS_JAUGES) {
+  for (const k of JAUGES) {
     const el = document.querySelector(`[data-jauge="${k}"]`);
     el.querySelector('.tube i').style.height = `${g[k]}%`;
     el.classList.toggle('basse', g[k] < 22);
@@ -78,7 +134,7 @@ function rendreJauges() {
   const parts = ordreTable().map((d) => ({ id: d.id, categorie: d.categorie, pct: d.actions / totalActions() }));
   $('galette').querySelector('.dessin').innerHTML = galette(parts, { taille: innerWidth < 900 ? 52 : 84, feve: feve(e) === 'investisseurs' ? 'investisseurs' : 'vous' });
   const p = $('part');
-  const nouveau = pct(partVous(e));
+  const nouveau = F.pct(partVous(e));
   if (p.textContent && p.textContent !== nouveau) { p.classList.remove('bouge'); void p.offsetWidth; p.classList.add('bouge'); }
   p.textContent = nouveau;
 }
@@ -88,7 +144,7 @@ function montrerApercu(index) {
   zone.querySelectorAll('.apercu').forEach((a) => a.classList.remove('on', 'petit'));
   if (index === null || !carte || carte.type === 'levee') return;
   const a = apercu(e, carte, index);
-  for (const [k] of NOMS_JAUGES) {
+  for (const k of JAUGES) {
     if (!a[k]) continue;
     const dot = zone.querySelector(`[data-jauge="${k}"] .apercu`);
     dot.classList.add('on');
@@ -100,30 +156,30 @@ function montrerApercu(index) {
 // ───────── Rendu de la situation ─────────
 
 function etapeEnCours() {
-  if (e.levee) return `Levée ${contenus.cadre.etapes[e.levee.etapeCible]} en cours`;
-  return e.etape === 0 ? 'Pré-seed' : `Après la ${contenus.cadre.etapes[e.etape]}`;
+  if (e.levee) return t.leveeEnCours(nomEtape(e, e.levee.etapeCible));
+  return e.etape === 0 ? nomEtape(e, 0) : t.apres(nomEtape(e, e.etape));
 }
 
 function corpsCarte() {
-  const cause = carte.cause ? `<p class="cause">Suite de votre choix : ${carte.cause.charAt(0).toLowerCase()}${carte.cause.slice(1)}.</p>` : '';
-  return cause + corpsSansCause();
-}
-
-function corpsSansCause() {
-  if (carte.type === 'sortie') {
-    return `<p class="ts-titre">Offre de rachat${carte.sortie.acquihire ? ' (acqui-hire)' : ''}</p><p class="prix-sortie">${euros(carte.sortie.prix)}</p><p>${texteRiche(carte.texte)}</p>`;
+  let cause = '';
+  if (carte.cause) {
+    const c = jx(carte.cause);
+    cause = `<p class="cause">${t.cause(c.charAt(0).toLowerCase() + c.slice(1))}</p>`;
   }
-  return `<p>${texteRiche(carte.texte)}</p>`;
+  if (carte.type === 'sortie') {
+    return `${cause}<p class="ts-titre">${t.offreRachat}${carte.sortie.acquihire ? t.acquihire : ''}</p><p class="prix-sortie">${F.euros(carte.sortie.prix)}</p><p>${texteRiche(carte.texte)}</p>`;
+  }
+  return `${cause}<p>${texteRiche(carte.texte)}</p>`;
 }
 
 function rendre() {
-  $('calendrier').innerHTML = `<strong>Mois ${e.mois}</strong>${etapeEnCours()}`;
+  $('calendrier').innerHTML = `<strong>${t.mois(e.mois)}</strong>${etapeEnCours()}`;
   rendreJauges();
   if (!carte) return;
   // Le personnage peut dépendre de la partie (le fonds qui parle au nom du board, par exemple).
   const qui = typeof carte.qui === 'function' ? carte.qui(e) : carte.qui;
   const r = contenus.roles[qui] ?? contenus.roles.marche;
-  $('qui').innerHTML = `${portrait(qui, 52)}<div><strong>${r.nom}</strong><span>${r.role}</span></div>`;
+  $('qui').innerHTML = `${portrait(qui, 52)}<div><strong>${x(r.nom)}</strong><span>${x(r.role)}</span></div>`;
   const el = $('carte');
   // La nouvelle carte apparaît directement au centre, sans revenir de là où l'ancienne est partie.
   el.className = `carte${carte.info ? ' info' : ''}`;
@@ -135,28 +191,28 @@ function rendre() {
   el.classList.add('entre');
   // La carte se tire : à gauche la première option, vers le haut l'option du milieu, à droite la dernière.
   const opts = carte.type === 'levee' ? [] : options(carte);
-  const sens = sensOptions(opts.length, carte.info);
+  const sens = sensOptions(opts.length);
   const glissable = opts.length > 0;
   el.classList.toggle('glissable', glissable);
   el.classList.toggle('trois', opts.length === 3);
-  const bandeau = (cote, fleche) => (sens[cote] !== undefined ? `<div class="bandeau-choix ${cote}" aria-hidden="true">${cote === 'gauche' ? `${fleche} ` : ''}${libelle(opts[sens[cote]].label)}${cote !== 'gauche' ? ` ${fleche}` : ''}</div>` : '');
+  const bandeau = (cote, fleche) => (sens[cote] !== undefined ? `<div class="bandeau-choix ${cote}" aria-hidden="true">${cote === 'gauche' ? `${fleche} ` : ''}${x(opts[sens[cote]].label)}${cote !== 'gauche' ? ` ${fleche}` : ''}</div>` : '');
   const indice = glissable && !appris
-    ? `<p class="indice" aria-hidden="true">${opts.length === 1 ? `Tirez la carte vers la droite pour continuer.` : `Tirez la carte${['gauche', 'haut', 'droite'].filter((c) => sens[c] !== undefined).map((c) => ` ${({ gauche: 'à gauche', haut: 'vers le haut', droite: 'à droite' })[c]} pour « ${libelle(opts[sens[c]].label)} »`).join(',')}.`}</p>`
+    ? `<p class="indice" aria-hidden="true">${opts.length === 1 ? t.indiceUn : t.indice(['gauche', 'haut', 'droite'].filter((c) => sens[c] !== undefined).map((c) => t.pour(t.sens[c], x(opts[sens[c]].label))))}</p>`
     : '';
   el.innerHTML = (glissable ? bandeau('gauche', '←') + bandeau('haut', '↑') + bandeau('droite', '→') : '') + corpsCarte() + indice;
   $('options').className = carte.type === 'levee' ? 'options levee' : 'options';
   if (carte.type === 'levee') rendreLevee();
   else {
     const fleches = Object.fromEntries(Object.entries(sens).map(([c, i]) => [i, ({ gauche: '←', haut: '↑', droite: '→' })[c]]));
-    $('options').innerHTML = opts.map((o, i) => `<button type="button" class="option${opts.length === 1 ? ' seule' : ''}" data-choix="${i}"><kbd>${fleches[i] ?? i + 1}</kbd>${libelle(o.label)}</button>`).join('');
+    $('options').innerHTML = opts.map((o, i) => `<button type="button" class="option${opts.length === 1 ? ' seule' : ''}" data-choix="${i}"><kbd>${fleches[i] ?? i + 1}</kbd>${x(o.label)}</button>`).join('');
     // Une fois le geste appris, les choix ne s'affichent que sur demande.
     $('options').classList.toggle('masque', appris && !voirChoix);
   }
 
   const outils = [];
-  if (appris && carte.type !== 'levee' && !voirChoix) outils.push('<button class="lien-discret" type="button" data-action="voir-choix">Afficher les choix</button>');
-  if (carte.type === 'sortie') outils.push('<button class="outil" type="button" data-action="sortie">Qui toucherait quoi ?</button>');
-  if (carte.calcul) outils.push('<button class="outil" type="button" data-action="calcul">Voir le calcul</button>');
+  if (appris && carte.type !== 'levee' && !voirChoix) outils.push(`<button class="lien-discret" type="button" data-action="voir-choix">${t.voirChoix}</button>`);
+  if (carte.type === 'sortie') outils.push(`<button class="outil" type="button" data-action="sortie">${t.quiToucherait}</button>`);
+  if (carte.calcul) outils.push(`<button class="outil" type="button" data-action="calcul">${t.voirCalcul}</button>`);
   $('outils').innerHTML = outils.join('');
   rendrePourquoi();
   montrerApercu(null);
@@ -166,56 +222,56 @@ function rendre() {
 
 function statutOffre(o) {
   const i = selection.indexOf(o.id);
-  if (i === 0) return { badge: 'Chef de file' };
+  if (i === 0) return { badge: t.chefDeFile };
   if (i > 0) {
-    const chef = e.levee.offres.find((x) => x.id === selection[0]);
-    return chef.preMoney <= o.preMoney * SEUIL_SUIVEUR ? { badge: 'Suit le chef de file' } : { badge: 'Ne suivra pas : trop cher', non: true };
+    const chef = e.levee.offres.find((y) => y.id === selection[0]);
+    return chef.preMoney <= o.preMoney * SEUIL_SUIVEUR ? { badge: t.suit } : { badge: t.nonSuit, non: true };
   }
   return null;
 }
 
 function rendreLevee() {
   const dernier = e.levee.messages[e.levee.messages.length - 1];
-  const nego = dernier ? `<p class="nego">${ISSUES_NEGO[dernier.issue](dernier.nom)}${dernier.semaines ? ` (${semaines(dernier.semaines)} de discussions)` : ''}${e.levee.semaines ? ` Ce mois-ci, ${semaines(e.levee.semaines)} déjà passées à négocier.` : ''}</p>` : '';
+  const nego = dernier ? `<p class="nego">${issueNego(e, dernier.issue, x(dernier.nom))}${dernier.semaines ? t.discussions(semaines(e, dernier.semaines)) : ''}${e.levee.semaines ? t.ceMois(semaines(e, e.levee.semaines)) : ''}</p>` : '';
   const cartes = e.levee.offres.map((o) => {
     const st = statutOffre(o);
-    const lignes = lignesTermSheet(o).map((l) => `<tr><th>${l.cle}</th><td>${prof && l.piege ? `<span class="piege">${l.val}</span>` : l.val}</td></tr>`).join('');
+    const lignes = lignesTermSheet(e, o).map((l) => `<tr><th>${x(l.cle)}</th><td>${prof && l.piege ? `<span class="piege">${x(l.val)}</span>` : x(l.val)}</td></tr>`).join('');
     const r = contenus.roles[o.perso];
     return `<article class="offre${st ? ' choisie' : ''}${st?.non ? ' refuse' : ''}">
       ${st ? `<span class="badge${st.non ? ' non' : ''}">${st.badge}</span>` : ''}
-      <div class="tete">${portrait(o.perso, 40)}<div><strong>${o.nom}</strong><span>${r.nom}${o.negociee ? ', après négociation' : ''}${o.dernierMot ? ', dernier mot' : ''}</span></div></div>
+      <div class="tete">${portrait(o.perso, 40)}<div><strong>${x(o.nom)}</strong><span>${x(r.nom)}${o.negociee ? t.apresNego : ''}${o.dernierMot ? t.dernierMot : ''}</span></div></div>
       <table class="ts">${lignes}</table>
-      <p class="citation">${ACCROCHES[o.profil]}</p>
+      <p class="citation">${accroche(e, o.profil)}</p>
       <div class="actions">
-        <button type="button" class="prendre" data-offre="${o.id}">${st ? 'Retirer' : selection.length ? 'Ajouter au tour' : 'Choisir comme chef de file'}</button>
-        <button type="button" data-negocier="${o.id}" ${o.dernierMot ? 'disabled title="Le fonds a donné son dernier mot"' : ''}>Négocier</button>
-        <button type="button" data-decrypter="${o.id}">Décrypter</button>
-        <button type="button" data-ecarter="${o.id}" title="Retirer cette offre de la table, sans perdre de temps">Écarter</button>
+        <button type="button" class="prendre" data-offre="${o.id}">${st ? t.retirer : selection.length ? t.ajouter : t.choisirChef}</button>
+        <button type="button" data-negocier="${o.id}" ${o.dernierMot ? `disabled title="${t.dernierMotTitre}"` : ''}>${t.negocier}</button>
+        <button type="button" data-decrypter="${o.id}">${t.decrypter}</button>
+        <button type="button" data-ecarter="${o.id}" title="${t.ecarterTitre}">${t.ecarter}</button>
       </div>
     </article>`;
   }).join('');
 
-  let recap = '<p>Choisissez un fonds chef de file : il fixe la valorisation et les conditions. Les fonds ajoutés ensuite suivent au même prix avec un ticket réduit, s’ils ne trouvent pas le prix trop élevé.</p>';
+  let recap = `<p>${t.recapIntro}</p>`;
   if (selection.length) {
     const c = composerTour(e, selection);
     const d = decrypter(e, c.tour);
     const post = c.tour.preMoney + c.tour.montant;
     recap = `<dl>
-      <div><dt>Vous levez</dt><dd>${euros(c.tour.montant)}</dd></div>
-      <div><dt>Valorisation pré-money</dt><dd>${euros(c.tour.preMoney)}</dd></div>
-      <div><dt>Post-money annoncée</dt><dd>${euros(post)}</dd></div>
-      <div><dt>Part des nouveaux fonds (annoncée)</dt><dd>${pct(c.tour.montant / post)}</dd></div>
-      <div><dt>Runway après la levée</dt><dd>${mois((e.tresorerie + c.tour.montant) / Math.max(1, e.burn * 1.3 - e.mrr))}</dd></div>
-      ${prof ? `<div><dt>Votre part réelle après (mode prof)</dt><dd class="prof">${pct(d.apres)}</dd></div>` : ''}
+      <div><dt>${t.vousLevez}</dt><dd>${F.euros(c.tour.montant)}</dd></div>
+      <div><dt>${t.preMoney}</dt><dd>${F.euros(c.tour.preMoney)}</dd></div>
+      <div><dt>${t.postAnnoncee}</dt><dd>${F.euros(post)}</dd></div>
+      <div><dt>${t.partNouveaux}</dt><dd>${F.pct(c.tour.montant / post)}</dd></div>
+      <div><dt>${t.runwayApres}</dt><dd>${F.mois((e.tresorerie + c.tour.montant) / Math.max(1, e.burn * 1.3 - e.mrr))}</dd></div>
+      ${prof ? `<div><dt>${t.partReelle}</dt><dd class="prof">${F.pct(d.apres)}</dd></div>` : ''}
     </dl>
-    ${c.refus.length ? `<p>${c.refus.map((o) => o.nom).join(' et ')} ne suivr${c.refus.length > 1 ? 'ont' : 'a'} pas : le chef de file valorise trop haut pour ${c.refus.length > 1 ? 'eux' : 'lui'}.</p>` : ''}`;
+    ${c.refus.length ? `<p>${t.refusSuivre(c.refus.map((o) => x(o.nom)).join(t.et), c.refus.length)}</p>` : ''}`;
   }
   $('options').innerHTML = `${nego}<div class="offres">${cartes}</div>
     <div class="recap">${recap}
       <div class="boutons">
-        <button type="button" class="signer" data-signer ${selection.length ? '' : 'disabled'}>${selection.length > 1 ? `Signer avec ${selection.length} fonds` : 'Signer'}</button>
-        ${selection.length ? '<button type="button" class="refuser" data-decrypter-tour>Décrypter ce tour</button>' : ''}
-        <button type="button" class="refuser" data-refuser title="${runway(e) < 4 ? `Sans levée, il vous reste ${mois(runway(e))} : il faudra couper fort dans les dépenses.` : 'Sans levée, il faudra réduire les dépenses ou trouver un pont.'}">Refuser toutes les offres</button>
+        <button type="button" class="signer" data-signer ${selection.length ? '' : 'disabled'}>${selection.length > 1 ? t.signerN(selection.length) : t.signer}</button>
+        ${selection.length ? `<button type="button" class="refuser" data-decrypter-tour>${t.decrypterTour}</button>` : ''}
+        <button type="button" class="refuser" data-refuser title="${runway(e) < 4 ? t.refuserTitreCourt(F.mois(runway(e))) : t.refuserTitre}">${t.refuserTout}</button>
       </div>
     </div>`;
 }
@@ -229,7 +285,7 @@ function rendrePourquoi() {
   const delta = j.apres - j.avant;
   z.hidden = false;
   z.className = 'pourquoi';
-  z.innerHTML = `<b class="${delta > 0 ? 'hausse' : ''}">${points(delta)}</b> <span>${j.titre}. <span class="lien">Pourquoi ?</span></span>`;
+  z.innerHTML = `<b class="${delta > 0 ? 'hausse' : ''}">${points(delta)}</b> <span>${jx(j.titre)}. <span class="lien">${t.pourquoi}</span></span>`;
   z.onclick = () => (j.calcul ? ouvrirCalcul(j.calcul, j) : ouvrirJournal());
 }
 
@@ -247,7 +303,7 @@ function brancherGlisser() {
   const el = $('carte');
   const SEUIL = 90;
   let x0 = null; let y0 = 0; let dx = 0; let dy = 0; let axe = null; let deplace = false;
-  const sens = () => sensOptions(options(carte).length, carte.info);
+  const sens = () => sensOptions(options(carte).length);
   const cote = () => {
     if (axe === 'x') return Math.abs(dx) > 20 ? (dx < 0 ? 'gauche' : 'droite') : null;
     if (axe === 'y') return dy < -20 ? 'haut' : null;
@@ -348,36 +404,41 @@ function etapesCalcul(d) {
   const o = d.offre;
   const etapes = [];
   const participants = o.participants ?? [{ nom: o.nom, montant: o.montant }];
-  etapes.push(`<b>Avant la levée.</b> L'entreprise compte ${nombre(d.actionsAvant)} actions. Vous en détenez ${pct(d.avant)}.`);
+  etapes.push(t.calcAvant(F.nombre(d.actionsAvant), F.pct(d.avant)));
   if (d.ajoutPool > 0 && o.poolPreMoney) {
-    etapes.push(`<b>Le pool BSPCE est créé avant la levée.</b> Pour qu'il pèse ${pct(o.poolCible, 0)} après la levée, on crée ${nombre(d.ajoutPool)} actions. Seuls les actionnaires actuels en paient le prix.
-      <div class="formule">pré-money effective = ${euros(o.preMoney)} − valeur du pool ${euros(d.valeurPool)} = <span class="piege">${euros(d.preMoneyEffective)}</span></div>`);
+    etapes.push(`${t.calcPool(F.pct(o.poolCible, 0), F.nombre(d.ajoutPool))}
+      <div class="formule">${t.calcPoolFormule(F.euros(o.preMoney), F.euros(d.valeurPool), F.euros(d.preMoneyEffective))}</div>`);
   }
-  etapes.push(`<b>Le prix par action.</b>
-    <div class="formule">${euros(o.preMoney)} ÷ ${nombre(d.actionsAvant + (o.poolPreMoney ? d.ajoutPool : 0))} actions = <span class="surligne">${eurosPrecis(d.prix)} par action</span></div>`);
-  etapes.push(`<b>Les actions des fonds.</b>${participants.length > 1 ? ` ${participants[0].nom} mène le tour ; les autres suivent au même prix.` : ''}
-    ${participants.map((p) => `<div class="formule">${p.nom} : ${euros(p.montant)} ÷ ${eurosPrecis(d.prix)} = ${nombre(p.montant / d.prix)} actions</div>`).join('')}
-    <div class="formule"><em>ensemble : ${pct(d.partInvestisseur)} du capital après la levée</em></div>`);
+  etapes.push(`${t.calcPrix}
+    <div class="formule">${F.euros(o.preMoney)} ÷ ${F.nombre(d.actionsAvant + (o.poolPreMoney ? d.ajoutPool : 0))} ${t.actions} = <span class="surligne">${F.eurosPrecis(d.prix)} ${t.parAction}</span></div>`);
+  etapes.push(`${t.calcFonds}${participants.length > 1 ? t.calcMene(x(participants[0].nom)) : ''}
+    ${participants.map((p) => `<div class="formule">${x(p.nom)}${deuxPoints()}${F.euros(p.montant)} ÷ ${F.eurosPrecis(d.prix)} = ${F.nombre(p.montant / d.prix)} ${t.actions}</div>`).join('')}
+    <div class="formule"><em>${t.calcEnsemble(F.pct(d.partInvestisseur))}</em></div>`);
   for (const c of d.conversions) {
     const parPlafond = c.prixPlafond !== null && c.prixPlafond < c.prixDecote;
-    etapes.push(`<b>${c.nom} se convertit.</b> Prix décoté : ${eurosPrecis(d.prix)} × ${pct(1 - c.decote, 0)} = ${eurosPrecis(c.prixDecote)}.${c.prixPlafond !== null ? ` Prix plafond : ${euros(c.plafondValo)} ÷ ${nombre(d.actionsAvant)} actions = ${eurosPrecis(c.prixPlafond)}.` : ''} On retient le plus bas${parPlafond ? ', le plafond' : ', la décote'}.
-      <div class="formule">${euros(c.montant)} ÷ ${eurosPrecis(c.prix)} = <span class="piege">${nombre(c.actions)} actions</span>${parPlafond ? ` <em>${(c.prixDecote / c.prix).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} fois plus qu'avec la seule décote</em>` : ''}</div>`);
+    const plaf = c.prixPlafond !== null ? t.calcPlafond(F.euros(c.plafondValo), F.nombre(d.actionsAvant), F.eurosPrecis(c.prixPlafond)) : '';
+    etapes.push(`${t.calcConv(x(c.nom), F.eurosPrecis(d.prix), F.pct(1 - c.decote, 0), F.eurosPrecis(c.prixDecote), plaf)}${t.calcRetient(parPlafond)}
+      <div class="formule">${F.euros(c.montant)} ÷ ${F.eurosPrecis(c.prix)} = <span class="piege">${F.nombre(c.actions)} ${t.actions}</span>${parPlafond && c.prixDecote / c.prix >= 1.15 ? ` <em>${t.calcFois((c.prixDecote / c.prix).toLocaleString(langue === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 1 }))}</em>` : ''}</div>`);
   }
   for (const a of d.ajustements) {
-    etapes.push(`<b>L'anti-dilution de ${a.nom} se déclenche</b> (${a.mode === 'ratchet' ? 'ratchet total' : 'moyenne pondérée'}) : le prix baisse par rapport à sa levée, il reçoit gratuitement des actions en plus.
-      <div class="formule"><span class="piege">+ ${nombre(a.actionsAjoutees)} actions</span> <em>payées par tous les autres actionnaires</em></div>`);
+    etapes.push(`${t.calcAnti(x(a.nom), a.mode === 'ratchet' ? t.ratchet : t.moyenne)}
+      <div class="formule"><span class="piege">+ ${F.nombre(a.actionsAjoutees)} ${t.actions}</span> <em>${t.payees}</em></div>`);
   }
-  etapes.push(`<b>Votre part.</b>
-    <div class="formule">${pct(d.avant)} <em>avant</em> → <span class="surligne">${pct(d.apres)}</span> <em>après. Une règle de trois sur ${euros(o.montant)} pour ${euros(o.preMoney + o.montant)} post-money promettait ${pct(d.partNaive)}.</em></div>`);
-  return `<ol class="etapes">${etapes.map((x) => `<li><div>${x}</div></li>`).join('')}</ol>`;
+  etapes.push(`${t.calcPart}
+    <div class="formule">${t.calcPartFormule(F.pct(d.avant), F.pct(d.apres), F.euros(o.montant), F.euros(o.preMoney + o.montant), F.pct(d.partNaive))}</div>`);
+  return `<ol class="etapes">${etapes.map((y) => `<li><div>${x(y)}</div></li>`).join('')}</ol>`;
 }
 
+const mode = (m) => t.modes[m] ?? m;
+const deuxPoints = () => (langue === 'en' ? ': ' : ' : ');
+
 function tableauVente(d) {
-  const qui = (d.offre.participants?.length ?? 1) > 1 ? 'les fonds du tour' : d.offre.nom;
-  return `<div class="defile"><table class="compare"><thead><tr><th>Prix de vente</th><th>Votre % × prix</th><th>Ce que vous touchez</th><th>Ce que touchent ${qui}</th></tr></thead><tbody>
-    ${d.scenarios.map((s) => `<tr><td>${euros(s.prix)}</td><td>${euros(s.naif)}</td><td class="${s.reel < s.naif * 0.97 ? 'ecart' : ''}">${euros(s.reel)}</td><td>${euros(s.investisseur)} <span class="note">(${s.modeInvestisseur})</span></td></tr>`).join('')}
+  const qui = (d.offre.participants?.length ?? 1) > 1 ? t.fondsDuTour : x(d.offre.nom);
+  const cols = t.venteCols(qui);
+  return `<div class="defile"><table class="compare"><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>
+    ${d.scenarios.map((s) => `<tr><td>${F.euros(s.prix)}</td><td>${F.euros(s.naif)}</td><td class="${s.reel < s.naif * 0.97 ? 'ecart' : ''}">${F.euros(s.reel)}</td><td>${F.euros(s.investisseur)} <span class="note">(${mode(s.modeInvestisseur)})</span></td></tr>`).join('')}
   </tbody></table></div>
-  <p class="note" style="margin-top:14px">« Votre % × prix » est ce qu'on imagine en regardant la cap table. La cascade réelle sert d'abord les préférences de liquidation.</p>`;
+  <p class="note" style="margin-top:14px">${t.venteNote}</p>`;
 }
 
 let decryptage = null; // { tour, titre } affiché dans la fenêtre Décrypter
@@ -385,138 +446,146 @@ let decryptage = null; // { tour, titre } affiché dans la fenêtre Décrypter
 function ouvrirDecrypter(onglet = 'signez') {
   const { tour, titre } = decryptage;
   const d = decrypter(e, tour);
-  const lignes = lignesTermSheet(tour).map((l) => {
-    const t = l.terme ? terme(l.terme) : null;
-    return `<div class="${l.piege ? 'piege-ligne' : ''}"><dt>${l.cle} : ${l.val}</dt>${t ? `<dd class="explique">${t.definition} ${l.piege ? `<b>Le piège :</b> ${t.piege}` : ''} <button type="button" class="lien" data-terme="${t.id}">Lexique</button></dd>` : ''}</div>`;
+  const lignes = lignesTermSheet(e, tour).map((l) => {
+    const tm = l.terme ? terme(l.terme) : null;
+    return `<div class="${l.piege ? 'piege-ligne' : ''}"><dt>${x(l.cle)}${deuxPoints()}${x(l.val)}</dt>${tm ? `<dd class="explique">${x(tm.definition)} ${l.piege ? `<b>${t.lePiege}</b> ${x(tm.piege)}` : ''} <button type="button" class="lien" data-terme="${tm.id}">${t.lienLexique}</button></dd>` : ''}</div>`;
   }).join('');
   const contenu = { signez: `<dl class="lignes-ts">${lignes}</dl>`, calcul: etapesCalcul(d), vente: tableauVente(d) }[onglet];
   ouvrir(`<h2>${titre}</h2>
-    <p class="sous">Ce que la term sheet annonce, et ce qu'elle fait vraiment à votre part : ${pct(d.avant)} → ${pct(d.apres)}.</p>
+    <p class="sous">${t.decrypterSous(F.pct(d.avant), F.pct(d.apres))}</p>
     <div class="onglets" role="tablist">
-      ${[['signez', 'Ce que vous signez'], ['calcul', 'Le calcul'], ['vente', 'À la vente']].map(([k, n]) => `<button role="tab" type="button" data-onglet="${k}" aria-selected="${k === onglet}">${n}</button>`).join('')}
+      ${t.onglets.map(([k, n]) => `<button role="tab" type="button" data-onglet="${k}" aria-selected="${k === onglet}">${n}</button>`).join('')}
     </div>${contenu}`);
 }
 
 function ouvrirCalcul(calcul, entree) {
-  ouvrir(`<h2>${entree?.titre ?? 'Le calcul'}</h2><p class="sous">Mois ${entree?.mois ?? e.mois}. Le calcul pas à pas, avec vos chiffres.</p>${etapesCalcul(calcul)}
-    <h3>Et à la vente ?</h3>${tableauVente(calcul)}`);
+  ouvrir(`<h2>${entree?.titre ? jx(entree.titre) : t.leCalcul}</h2><p class="sous">${t.calculSous(entree?.mois ?? e.mois)}</p>${etapesCalcul(calcul)}
+    <h3>${t.etALaVente}</h3>${tableauVente(calcul)}`);
 }
 
 function tableauCascade(prix) {
-  const c = cascade(e.table, prix).filter((x) => x.montant > 0 || x.pct > 0).sort((a, b) => b.montant - a.montant);
-  return `<div class="defile"><table class="compare"><thead><tr><th>Actionnaire</th><th>% du capital</th><th>Mode</th><th>Touche</th></tr></thead><tbody>
-    ${c.map((x) => `<tr><td>${x.id === 'vous' ? '<b>Vous</b>' : x.nom}</td><td>${pct(x.pct)}</td><td>${x.mode}</td><td>${euros(x.montant)}</td></tr>`).join('')}</tbody></table></div>`;
+  const c = cascade(e.table, prix).filter((y) => y.montant > 0 || y.pct > 0).sort((a, b) => b.montant - a.montant);
+  return `<div class="defile"><table class="compare"><thead><tr>${t.cascadeCols.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+    ${c.map((y) => `<tr><td>${y.id === 'vous' ? `<b>${t.vous}</b>` : x(y.nom)}</td><td>${F.pct(y.pct)}</td><td>${mode(y.mode)}</td><td>${F.euros(y.montant)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function ouvrirSortie() {
   const s = carte.sortie;
-  const v = cascade(e.table, s.prix).find((x) => x.id === 'vous');
-  ouvrir(`<h2>Si vous vendez à ${s.acheteur} pour ${euros(s.prix)}</h2>
-    <p class="sous">Vous détenez ${pct(v.pct)}, soit ${euros(v.pct * s.prix)} sur le papier. La cascade de liquidation vous donne <b>${euros(v.montant)}</b>.</p>
+  const v = cascade(e.table, s.prix).find((y) => y.id === 'vous') ?? { pct: 0, montant: 0 };
+  ouvrir(`<h2>${t.sortieTitre(s.acheteur, F.euros(s.prix))}</h2>
+    <p class="sous">${t.sortieSous(F.pct(v.pct), F.euros(v.pct * s.prix), F.euros(v.montant))}</p>
     ${tableauCascade(s.prix)}
-    <p class="note" style="margin-top:14px">Chaque investisseur choisit le plus avantageux pour lui : récupérer sa préférence, ou convertir en actions ordinaires et prendre son pourcentage. <button type="button" class="lien" data-terme="cascade">Lexique : la cascade</button></p>`);
+    <p class="note" style="margin-top:14px">${t.sortieNote} <button type="button" class="lien" data-terme="cascade">${t.lexiqueCascade}</button></p>`);
 }
 
 const couleur = (d) => (d.id === 'vous' ? 'var(--galette)' : d.categorie === 'fondateur' ? 'var(--galette-2)' : d.categorie === 'esop' ? 'var(--part-esop)' : 'var(--part-inv)');
-const decrirePref = (p) => `préférence ${String(p.multiple).replace('.', ',')}x ${p.participatif ? (p.plafond ? `participative (plafond ${p.plafond}x)` : 'participative') : 'non participative'} sur ${euros(p.investi)}`;
+function decrirePref(p) {
+  const m = langue === 'en' ? String(p.multiple) : String(p.multiple).replace('.', ',');
+  const part = p.participatif ? (p.plafond ? t.plafonnee(p.plafond) : t.participative) : t.nonParticipative;
+  return t.pref(m, part, F.euros(p.investi));
+}
 
 function ouvrirTableau() {
   const T = totalActions();
   const captable = ordreTable().map((d) => `
     <li class="${d.id === 'vous' ? 'vous' : ''}"><i class="pastille" style="background:${couleur(d)}"></i>
-      <span>${d.nom}${d.pref ? `<span class="pref">${decrirePref(d.pref)}</span>` : ''}</span><span class="pct">${pct(d.actions / T)}</span></li>`).join('')
+      <span>${x(d.nom)}${d.pref ? `<span class="pref">${decrirePref(d.pref)}</span>` : ''}</span><span class="pct">${F.pct(d.actions / T)}</span></li>`).join('')
     + e.notes.map((n) => `<li><i class="pastille" style="background:var(--part-inv)"></i>
-      <span>${n.nom}<span class="pref">${euros(n.montant)} en attente de conversion${n.plafondValo ? `, plafond ${euros(n.plafondValo)}` : ''}</span></span><span class="pct">0,0 %</span></li>`).join('');
+      <span>${x(n.nom)}<span class="pref">${F.euros(n.montant)} ${t.enAttente}${n.plafondValo ? `, ${t.plafond} ${F.euros(n.plafondValo)}` : ''}</span></span><span class="pct">${F.pct(0)}</span></li>`).join('');
   const kpis = [
-    ['Trésorerie', euros(e.tresorerie)], ['Runway', mois(runway(e))], ['MRR', euros(e.mrr)],
-    ['Burn mensuel', euros(e.burn + (e.dette?.mensualite ?? 0))],
-    ...(e.derniere ? [['Dernière post-money', euros(e.derniere.postMoney)]] : []),
-    ...(e.encaisse ? [['Déjà encaissé', euros(e.encaisse)]] : []),
+    [t.kpis.tresorerie, F.euros(e.tresorerie)], [t.kpis.runway, F.mois(runway(e))], [t.kpis.mrr, F.euros(e.mrr)],
+    [t.kpis.burn, F.euros(e.burn + (e.dette?.mensualite ?? 0))],
+    ...(e.derniere ? [[t.kpis.post, F.euros(e.derniere.postMoney)]] : []),
+    ...(e.encaisse ? [[t.kpis.encaisse, F.euros(e.encaisse)]] : []),
   ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   const b = e.board;
   const f = feve(e);
-  ouvrir(`<h2>Tableau de bord</h2><p class="sous">Mois ${e.mois}, ${etapeEnCours().toLowerCase()}.</p>
+  ouvrir(`<h2>${t.tableau}</h2><p class="sous">${t.mois(e.mois)}, ${etapeEnCours()} · ${x('{forme}')}, ${CADRES[e.pays].nom[langue]}</p>
     <div class="tableau">
-      <section><h3>La table de capitalisation</h3><ul class="captable">${captable}</ul></section>
-      <section><h3>Les chiffres</h3><dl class="kpis">${kpis}</dl>
-        <h3>Le board</h3><div class="board">${'<i class="siege f"></i>'.repeat(b.fondateurs)}${'<i class="siege i"></i>'.repeat(b.investisseurs)}${'<i class="siege n"></i>'.repeat(b.independants)}
-        <span>&nbsp;${f === 'vous' ? 'la fève est à vous : vous contrôlez le board' : f === 'partage' ? "égalité : l'indépendant fait la majorité" : 'les investisseurs ont la majorité du board'}</span></div>
+      <section><h3>${t.capTable}</h3><ul class="captable">${captable}</ul></section>
+      <section><h3>${t.chiffres}</h3><dl class="kpis">${kpis}</dl>
+        <h3>${t.leBoard}</h3><div class="board">${'<i class="siege f"></i>'.repeat(b.fondateurs)}${'<i class="siege i"></i>'.repeat(b.investisseurs)}${'<i class="siege n"></i>'.repeat(b.independants)}
+        <span>&nbsp;${f === 'vous' ? t.feveVous : f === 'partage' ? t.fevePartage : t.feveInv}</span></div>
       </section>
     </div>`);
 }
 
 function ouvrirJournal() {
   const entrees = [...e.journal].reverse();
-  ouvrir(`<h2>Journal</h2><p class="sous">Tout ce qui a changé votre part, et les clauses que vous avez signées.</p>
+  ouvrir(`<h2>${t.journal}</h2><p class="sous">${t.journalSous}</p>
     ${entrees.length ? `<ul class="journal">${entrees.map((j, i) => {
       const delta = j.type === 'dilution' ? j.apres - j.avant : 0;
-      return `<li><span class="m">Mois ${j.mois}</span><div><b>${j.titre}${j.cachee ? '<span class="etiquette-cachee">dilution à venir</span>' : ''}</b>${j.texte ? `<span>${j.texte}</span>` : ''}
-        ${j.calcul ? ` <button type="button" class="lien" data-journal="${e.journal.length - 1 - i}">Voir le calcul</button>` : ''}
-        ${j.terme ? ` <button type="button" class="lien" data-terme="${j.terme}">Lexique</button>` : ''}</div>
+      return `<li><span class="m">${t.mois(j.mois)}</span><div><b>${jx(j.titre)}${j.cachee ? `<span class="etiquette-cachee">${t.aVenir}</span>` : ''}</b>${j.texte ? `<span>${jx(j.texte)}</span>` : ''}
+        ${j.calcul ? ` <button type="button" class="lien" data-journal="${e.journal.length - 1 - i}">${t.voirCalcul}</button>` : ''}
+        ${j.terme ? ` <button type="button" class="lien" data-terme="${j.terme}">${t.lienLexique}</button>` : ''}</div>
         <span class="delta ${delta < 0 ? 'baisse' : delta > 0 ? 'hausse' : ''}">${Math.abs(delta) > 0.0005 ? points(delta) : ''}</span></li>`;
-    }).join('')}</ul>` : '<p>Rien encore. Signez quelque chose.</p>'}`);
+    }).join('')}</ul>` : `<p>${t.rien}</p>`}`);
 }
 
 function ouvrirLexique(id = 'dilution') {
-  const t = terme(id) ?? contenus.lexique[0];
-  const frise = t.frise ? `<div class="frise-vesting"><span style="flex:12;background:var(--stabilo-rose)">cliff : 0 %</span><span style="flex:36;background:linear-gradient(90deg,var(--stabilo),var(--galette))">puis 1/48 par mois jusqu'à 100 %</span></div>` : '';
-  ouvrir(`<h2>Lexique</h2><p class="sous">Les mots des term sheets, expliqués simplement.</p>
-    <nav class="lexique-nav">${contenus.lexique.map((x) => `<button type="button" data-terme="${x.id}" aria-current="${x.id === t.id}">${x.terme}</button>`).join('')}</nav>
-    <div class="definition"><h3>${t.terme}</h3><p>${t.definition}</p>${frise}<p class="ex"><b>Exemple :</b> ${t.exemple}</p><p class="piege-texte"><b>Le piège :</b> ${t.piege}</p></div>`);
+  const tm = terme(id) ?? contenus.lexique[0];
+  const frise = tm.frise ? `<div class="frise-vesting"><span style="flex:12;background:var(--stabilo-rose)">${t.frise[0]}</span><span style="flex:36;background:linear-gradient(90deg,var(--stabilo),var(--galette))">${t.frise[1]}</span></div>` : '';
+  ouvrir(`<h2>${t.lexique}</h2><p class="sous">${t.lexiqueSous}</p>
+    <nav class="lexique-nav">${contenus.lexique.map((y) => `<button type="button" data-terme="${y.id}" aria-current="${y.id === tm.id}">${x(y.terme)}</button>`).join('')}</nav>
+    <div class="definition"><h3>${x(tm.terme)}</h3><p>${x(tm.definition)}</p>${frise}<p class="ex"><b>${t.exemple}</b> ${x(tm.exemple)}</p><p class="piege-texte"><b>${t.lePiege}</b> ${x(tm.piege)}</p></div>`);
 }
 
 // ───────── Écran de fin ─────────
 
 function film() {
   const h = e.historique;
-  const W = 440; const H = 200; const g = 40; const max = Math.max(...h.map((x) => x.part), 0.01);
+  const W = 440; const H = 200; const g = 40; const max = Math.max(...h.map((y) => y.part), 0.01);
   const X = (m) => g + ((W - g - 10) * m) / Math.max(1, e.mois);
   const Y = (p) => 20 + (150 * (1 - p / max));
   let d = `M${X(0)} ${Y(h[0].part)}`;
   for (const pt of h.slice(1)) d += `H${X(pt.mois).toFixed(1)}V${Y(pt.part).toFixed(1)}`;
   const marques = e.journal.map((j, i) => ({ j, i })).filter(({ j }) => j.type === 'dilution' && Math.abs(j.apres - j.avant) > 0.002);
-  const grad = [0, max / 2, max].map((p) => `<path d="M${g} ${Y(p)}H${W - 10}" stroke="var(--trait)"/><text x="0" y="${Y(p) + 4}">${pct(p, 0)}</text>`).join('');
-  return `<svg class="film" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Votre part du capital au fil des mois">${grad}
+  const grad = [0, max / 2, max].map((p) => `<path d="M${g} ${Y(p)}H${W - 10}" stroke="var(--trait)"/><text x="0" y="${Y(p) + 4}">${F.pct(p, 0)}</text>`).join('');
+  return `<svg class="film" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t.filmAria}">${grad}
     <path d="${d}H${X(e.mois)}" stroke="var(--galette-croute)" stroke-width="3" fill="none"/>
-    ${marques.map(({ j, i }) => `<g class="point" tabindex="0" role="button" data-journal="${i}" aria-label="${j.titre}"><circle cx="${X(j.mois)}" cy="${Y(j.apres)}" r="6" fill="var(--papier)" stroke="var(--encre)" stroke-width="2"/><title>${j.titre} : ${points(j.apres - j.avant)}</title></g>`).join('')}
-    <text x="${g}" y="${H - 4}">mois 0</text><text x="${W - 60}" y="${H - 4}">mois ${e.mois}</text></svg>`;
+    ${marques.map(({ j, i }) => `<g class="point" tabindex="0" role="button" data-journal="${i}" aria-label="${jx(j.titre)}"><circle cx="${X(j.mois)}" cy="${Y(j.apres)}" r="6" fill="var(--papier)" stroke="var(--encre)" stroke-width="2"/><title>${jx(j.titre)}${deuxPoints()}${points(j.apres - j.avant)}</title></g>`).join('')}
+    <text x="${g}" y="${H - 4}">${t.mois0}</text><text x="${W - 70}" y="${H - 4}">${t.moisN(e.mois)}</text></svg>`;
 }
 
 function afficherFin() {
   const f = e.fin;
-  const t = contenus.fins[f.type]({ ...f, mois: e.mois });
+  const tf = contenus.fin(e, f);
   const pctVous = partVous(e);
   const vente = f.prix > 0;
   const naif = pctVous * f.prix + f.encaisse;
   const ecart = vente && f.reel < naif * 0.97;
-  const c = vente ? [...f.cascade].filter((x) => x.montant > 0).sort((a, b) => b.montant - a.montant) : [];
+  const c = vente ? [...f.cascade].filter((y) => y.montant > 0).sort((a, b) => b.montant - a.montant) : [];
   const max = c[0]?.montant || 1;
   const clauses = e.journal.filter((j) => j.type === 'clause' || (j.type === 'dilution' && j.calcul));
   const record = Number(stock.lire('dilution-record') || 0);
   if (f.reel > record) stock.ecrire('dilution-record', String(Math.round(f.reel)));
   ouvrir(`<div class="fin">
-    <h2>${t.titre}</h2><p style="color:var(--encre-douce)">${t.texte}</p>
+    <h2>${x(tf.titre)}</h2><p style="color:var(--encre-douce)">${x(tf.texte)}</p>
     <div class="verdict">
-      <div class="${ecart ? 'naif' : ''}"><span class="montant">${euros(vente ? naif : 0)}</span><p>${vente ? `Ce que vous pensiez toucher : ${pct(pctVous)} de ${euros(f.prix)}${f.encaisse ? ', plus votre vente secondaire' : ''}.` : 'Ce que valent vos actions.'}</p></div>
-      <div><span class="montant">${euros(f.reel)}</span><p>${vente ? (ecart ? `Ce que vous touchez vraiment, après ${euros(f.preferences)} de préférences de liquidation.` : `Ce que vous touchez vraiment. À ce prix, les investisseurs ont préféré convertir leurs ${euros(f.preferences)} de préférences : pas d'écart, cette fois.`) : f.encaisse ? 'Seule votre vente secondaire vous reste.' : 'Rien. Mais vous savez maintenant ce qu’est une préférence de liquidation.'}${record && f.reel > record ? ' Nouveau record !' : ''}</p></div>
+      <div class="${ecart ? 'naif' : ''}"><span class="montant">${F.euros(vente ? naif : 0)}</span><p>${vente ? t.pensiez(F.pct(pctVous), F.euros(f.prix), f.encaisse) : t.valent}</p></div>
+      <div><span class="montant">${F.euros(f.reel)}</span><p>${vente ? (ecart ? t.touchezEcart(F.euros(f.preferences)) : t.touchezSansEcart(F.euros(f.preferences))) : f.encaisse ? t.secondaireSeule : t.rienDuTout}${record && f.reel > record ? t.record : ''}</p></div>
     </div>
     <div class="fin-grille">
-      <div><h3>Le film de la dilution</h3>${film()}<p class="note">Cliquez sur un point pour revoir le calcul de chaque chute.</p></div>
-      <div>${vente ? `<h3>Qui touche quoi sur ${euros(f.prix)}</h3><div class="cascade">${c.map((x) => `
-        <div class="ligne"><span>${x.id === 'vous' ? '<b>Vous</b>' : x.nom}</span><i class="barre ${x.id === 'vous' ? 'vous' : x.categorie === 'esop' ? 'esop' : ''}" style="width:${Math.max(2, (x.montant / max) * 100)}%;${x.categorie === 'fondateur' && x.id !== 'vous' ? 'background:var(--galette-2)' : ''}"></i><span class="val">${euros(x.montant)}</span>${x.mode !== 'ordinaire' ? `<span class="mode">${x.mode}</span>` : ''}</div>`).join('')}</div>` : `<h3>La table au moment de la fin</h3>${tableauCascade(0)}`}</div>
+      <div><h3>${t.film}</h3>${film()}<p class="note">${t.filmNote}</p></div>
+      <div>${vente ? `<h3>${t.quiTouche(F.euros(f.prix))}</h3><div class="cascade">${c.map((y) => `
+        <div class="ligne"><span>${y.id === 'vous' ? `<b>${t.vous}</b>` : x(y.nom)}</span><i class="barre ${y.id === 'vous' ? 'vous' : y.categorie === 'esop' ? 'esop' : ''}" style="width:${Math.max(2, (y.montant / max) * 100)}%;${y.categorie === 'fondateur' && y.id !== 'vous' ? 'background:var(--galette-2)' : ''}"></i><span class="val">${F.euros(y.montant)}</span>${y.mode !== 'ordinaire' ? `<span class="mode">${mode(y.mode)}</span>` : ''}</div>`).join('')}</div>` : `<h3>${t.tableFin}</h3>${tableauCascade(0)}`}</div>
     </div>
-    <div class="clauses"><h3>Ce que vous avez signé</h3>${clauses.length ? `<ul>${clauses.map((j) => `<li>Mois ${j.mois} : ${j.titre}</li>`).join('')}</ul>` : '<p>Rien du tout. Prudent.</p>'}</div>
-    <p class="actions"><button class="bouton-plein" type="button" data-action="rejouer">Rejouer</button><button class="outil discret" type="button" data-action="journal">Ouvrir le journal complet</button></p>
+    <div class="clauses"><h3>${t.signe}</h3>${clauses.length ? `<ul>${clauses.map((j) => `<li>${t.mois(j.mois)}${deuxPoints()}${jx(j.titre)}</li>`).join('')}</ul>` : `<p>${t.prudent}</p>`}</div>
+    <p class="actions"><button class="bouton-plein" type="button" data-action="rejouer">${t.rejouer}</button><button class="outil discret" type="button" data-action="journal">${t.journalComplet}</button></p>
   </div>`, { large: true });
 }
 
 // ───────── Délégation des clics et du clavier ─────────
 
 document.addEventListener('click', (ev) => {
-  const t = ev.target.closest('[data-terme],[data-action],[data-onglet],[data-journal],[data-fermer],[data-choix],[data-offre],[data-negocier],[data-decrypter],[data-decrypter-tour],[data-signer],[data-refuser],[data-ecarter]');
-  if (!t) return;
-  const ds = t.dataset;
-  if (ds.fermer !== undefined) $('fenetre').close();
+  const c = ev.target.closest('[data-terme],[data-action],[data-onglet],[data-journal],[data-fermer],[data-choix],[data-offre],[data-negocier],[data-decrypter],[data-decrypter-tour],[data-signer],[data-refuser],[data-ecarter],[data-langue],[data-pays]');
+  if (!c) return;
+  const ds = c.dataset;
+  if (ds.langue) { langue = ds.langue; ouvrirAccueil(); }
+  else if (ds.pays) { pays = ds.pays; ouvrirAccueil(); }
+  else if (ds.action === 'commencer') { $('fenetre').close(); demarrer(); }
+  else if (!e) return;
+  else if (ds.fermer !== undefined) $('fenetre').close();
   else if (ds.choix !== undefined) choisir(Number(ds.choix));
   else if (ds.terme) ouvrirLexique(ds.terme);
   else if (ds.onglet) ouvrirDecrypter(ds.onglet);
@@ -524,30 +593,30 @@ document.addEventListener('click', (ev) => {
     const j = e.journal[Number(ds.journal)];
     if (j.calcul) ouvrirCalcul(j.calcul, j); else ouvrirJournal();
   } else if (ds.offre) {
-    selection = selection.includes(ds.offre) ? selection.filter((x) => x !== ds.offre) : [...selection, ds.offre];
+    selection = selection.includes(ds.offre) ? selection.filter((y) => y !== ds.offre) : [...selection, ds.offre];
     rendreLevee();
   } else if (ds.negocier) actionLevee({ type: 'negocier', id: ds.negocier });
-  else if (ds.ecarter) { selection = selection.filter((x) => x !== ds.ecarter); actionLevee({ type: 'ecarter', id: ds.ecarter }); }
+  else if (ds.ecarter) { selection = selection.filter((y) => y !== ds.ecarter); actionLevee({ type: 'ecarter', id: ds.ecarter }); }
   else if (ds.decrypter) {
-    const o = e.levee.offres.find((x) => x.id === ds.decrypter);
-    decryptage = { tour: o, titre: `Décrypter l'offre de ${o.nom}` };
+    const o = e.levee.offres.find((y) => y.id === ds.decrypter);
+    decryptage = { tour: o, titre: t.decrypterOffre(x(o.nom)) };
     ouvrirDecrypter();
   } else if (ds.decrypterTour !== undefined) {
-    const c = composerTour(e, selection);
-    decryptage = { tour: c.tour, titre: c.tour.participants.length > 1 ? `Décrypter le tour mené par ${c.chef.nom}` : `Décrypter l'offre de ${c.chef.nom}` };
+    const tour = composerTour(e, selection);
+    decryptage = { tour: tour.tour, titre: tour.tour.participants.length > 1 ? t.decrypterTourDe(x(tour.chef.nom)) : t.decrypterOffre(x(tour.chef.nom)) };
     ouvrirDecrypter();
   } else if (ds.signer !== undefined) { if (selection.length) actionLevee({ type: 'signer', ids: selection }); }
   else if (ds.refuser !== undefined) actionLevee({ type: 'refuser' });
-  else if (ds.action === 'voir-choix') { voirChoix = true; $('options').classList.remove('masque'); t.remove(); $('options').querySelector('button')?.focus(); }
+  else if (ds.action === 'voir-choix') { voirChoix = true; $('options').classList.remove('masque'); c.remove(); $('options').querySelector('button')?.focus(); }
   else if (ds.action === 'sortie') ouvrirSortie();
-  else if (ds.action === 'calcul') ouvrirCalcul(carte.calcul, { titre: 'Le calcul de cette levée', mois: e.mois });
+  else if (ds.action === 'calcul') ouvrirCalcul(carte.calcul, { titre: t.calculLevee, mois: e.mois });
   else if (ds.action === 'journal') ouvrirJournal();
-  else if (ds.action === 'rejouer') { $('fenetre').close(); demarrer(); }
+  else if (ds.action === 'rejouer') ouvrirAccueil();
 });
 
 // Aperçu des jauges au survol ou au focus d'une carte de choix.
-for (const ev of ['pointerover', 'focusin']) {
-  $('options').addEventListener(ev, (x) => { const b = x.target.closest('[data-choix]'); montrerApercu(b ? Number(b.dataset.choix) : null); });
+for (const evt of ['pointerover', 'focusin']) {
+  $('options').addEventListener(evt, (y) => { const b = y.target.closest('[data-choix]'); montrerApercu(b ? Number(b.dataset.choix) : null); });
 }
 $('options').addEventListener('pointerleave', () => montrerApercu(null));
 $('options').addEventListener('focusout', () => montrerApercu(null));
@@ -557,31 +626,38 @@ addEventListener('keydown', (ev) => {
     if (ev.target.matches('.film .point')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
     return;
   }
-  if ($('fenetre').open || ev.altKey || ev.ctrlKey || ev.metaKey || ev.target.matches('input, textarea')) return;
+  if (!e || $('fenetre').open || ev.altKey || ev.ctrlKey || ev.metaKey || ev.target.matches('input, textarea')) return;
   if (/^[1-9]$/.test(ev.key)) choisir(Number(ev.key) - 1);
   const direction = { ArrowLeft: 'gauche', ArrowUp: 'haut', ArrowRight: 'droite' }[ev.key];
   if (direction && carte && carte.type !== 'levee') {
-    const i = sensOptions(options(carte).length, carte.info)[direction];
+    const i = sensOptions(options(carte).length)[direction];
     if (i !== undefined) { ev.preventDefault(); choisir(i); }
   }
 });
 $('fenetre').addEventListener('click', (ev) => { if (ev.target === $('fenetre')) $('fenetre').close(); });
+// Fermer l'accueil sans cliquer « Commencer » lance quand même la partie avec les choix affichés.
+$('fenetre').addEventListener('close', () => { if (!e) demarrer(); });
 
-$('btn-tableau').addEventListener('click', ouvrirTableau);
-$('btn-journal').addEventListener('click', () => (e.fin ? afficherFin() : ouvrirJournal()));
-$('btn-lexique').addEventListener('click', () => ouvrirLexique('dilution'));
+$('btn-tableau').addEventListener('click', () => e && ouvrirTableau());
+$('btn-journal').addEventListener('click', () => e && (e.fin ? afficherFin() : ouvrirJournal()));
+$('btn-lexique').addEventListener('click', () => e && ouvrirLexique('dilution'));
+$('btn-reglages').addEventListener('click', ouvrirAccueil);
 const btnProf = $('btn-prof');
 btnProf.setAttribute('aria-pressed', String(prof));
 btnProf.addEventListener('click', () => {
   prof = !prof;
   btnProf.setAttribute('aria-pressed', String(prof));
   stock.ecrire('dilution-prof', prof ? '1' : '0');
-  rendre();
+  if (e) rendre();
 });
-addEventListener('resize', () => rendreJauges());
+addEventListener('resize', () => e && rendreJauges());
 
 brancherGlisser();
-demarrer();
+appliquerLangue();
+ouvrirAccueil();
 
 // Accès pour les tests de bout en bout.
-window.__dilution = { etat: () => e, carte: () => carte, choisir, actionLevee, selection: () => selection };
+window.__dilution = {
+  etat: () => e, carte: () => carte, choisir, actionLevee, selection: () => selection,
+  commencer: (l = langue, p = pays) => { langue = l; pays = p; if ($('fenetre').open) $('fenetre').close(); if (!e || e.langue !== l || e.pays !== p) demarrer(); },
+};

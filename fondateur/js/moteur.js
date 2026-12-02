@@ -2,6 +2,11 @@
 // Indépendant de la langue : les textes viennent de `contenus` (contenus/<langue>/index.js).
 import { lever, cascade, part, total, preferencesTotales } from './captable.js';
 import { clamp, bouger, diluer, noter, partVous, runway, jauges, feve, ajouterFile, programmer } from './etat.js';
+import { cadre as cadrePays } from './cadres/index.js';
+import { L } from './i18n.js';
+
+// Un nom de fonds peut être bilingue ({ fr, en }) : on prend la langue demandée.
+const nomL = (x, l) => (x && typeof x === 'object' ? x[l] : x);
 
 const copie = (x) => JSON.parse(JSON.stringify(x));
 const arrondi = (x, pas) => Math.max(pas, Math.round(x / pas) * pas);
@@ -30,7 +35,7 @@ export function valoMarche(e, etapeCible = Math.min(4, e.etape + 1)) {
 // ───────── Levées ─────────
 
 function offre(profil, e, v, etapeCible, cadre, rng) {
-  const serie = cadre.etapes[etapeCible];
+  const serie = { fr: cadre.etapes.fr[etapeCible], en: cadre.etapes.en[etapeCible] };
   const besoin = e.burn * 1.3 * 20;
   // On lève de quoi tenir deux ans, sans jamais dépasser la moitié de la pré-money.
   const base = Math.min(Math.max(v * PART_LEVEE[etapeCible], besoin), v * 0.5);
@@ -119,7 +124,9 @@ export function composerTour(e, ids) {
     if (chef.preMoney <= o.preMoney * SEUIL_SUIVEUR) suiveurs.push({ id: o.id, nom: o.nom, montant: arrondi(o.montant * 0.6, 50_000), offre: o });
     else refus.push(o);
   }
-  const participants = [{ id: chef.id, nom: chef.nom, montant: chef.montant }, ...suiveurs.map(({ id, nom, montant }) => ({ id, nom, montant }))];
+  // Le nom au capital porte la série : un même fonds peut investir à plusieurs tours.
+  const avecSerie = (nom) => ({ fr: `${nomL(nom, 'fr')} (${chef.serie.fr})`, en: `${nomL(nom, 'en')} (${chef.serie.en})` });
+  const participants = [{ id: chef.id, nom: avecSerie(chef.nom), montant: chef.montant }, ...suiveurs.map(({ id, nom, montant }) => ({ id, nom: avecSerie(nom), montant }))];
   const tour = {
     ...copie(chef),
     montant: participants.reduce((t, p) => t + p.montant, 0),
@@ -138,8 +145,13 @@ export function signerOffre(e, o) {
   const r = simulerOffre(e, o);
   // La fiche de calcul gardée au journal est exactement celle du bouton « Décrypter ».
   const calcul = { type: 'levee', ...copie(decrypter(e, o)) };
-  const avec = o.participants?.length > 1 ? ` menée par ${o.nom}, avec ${o.participants.slice(1).map((p) => p.nom).join(' et ')}` : ` avec ${o.nom}`;
-  diluer(e, r.table, { titre: `Levée ${o.serie}${avec}`, texte: '', calcul });
+  const multi = o.participants?.length > 1;
+  const suiveurs = (l, et) => o.participants.slice(1).map((p) => nomL(p.nom, l)).join(et);
+  const titre = L(
+    `Levée ${o.serie.fr}${multi ? ` menée par ${nomL(o.nom, 'fr')}, avec ${suiveurs('fr', ' et ')}` : ` avec ${nomL(o.nom, 'fr')}`}`,
+    `${o.serie.en} round${multi ? ` led by ${nomL(o.nom, 'en')}, with ${suiveurs('en', ' and ')}` : ` with ${nomL(o.nom, 'en')}`}`,
+  );
+  diluer(e, r.table, { titre, texte: '', calcul });
   e.notes = [];
   e.tresorerie += o.montant;
   e.board.investisseurs += o.sieges;
@@ -157,9 +169,11 @@ export function signerOffre(e, o) {
   e.croissanceBonus += 0.03;
   ajouterFile(e, { special: 'bilanLevee', calcul }, true);
   // Ce que la levée déclenche dans les mois qui suivent.
-  programmer(e, `apres-levee-${o.profil}`, 2 + Math.floor(e.mois % 3), `Levée avec ${o.nom}`);
+  programmer(e, `apres-levee-${o.profil}`, 2 + Math.floor(e.mois % 3), L(`Levée avec ${nomL(o.nom, 'fr')}`, `Round with ${nomL(o.nom, 'en')}`));
+  // Hors de France, l'augmentation de capital passe devant un notaire.
+  if (cadrePays(e.pays).notaire) ajouterFile(e, { id: 'notaire-levee' });
   if (e.drapeaux.vesting === false && o.etapeCible === 1) programmer(e, 're-vesting', 0, 'Pas de vesting entre fondateurs');
-  if (e.drapeaux.capitalMort) programmer(e, 'racheter-ines', 1, 'Inès est partie avec ses actions');
+  if (e.drapeaux.capitalMort) programmer(e, 'racheter-ines', 1, '{cofondatrice} est partie avec ses actions');
   if (e.table.some((d) => d.id === 'foule')) programmer(e, 'holding-crowdfunding', 1, 'Le crowdfunding');
   return r;
 }
@@ -193,7 +207,14 @@ export function agirLevee(e, action, rng) {
   let passe = true;
   if (action.type === 'signer') {
     const c = composerTour(e, action.ids);
-    for (const o of c.refus) noter(e, { type: 'evenement', titre: `${o.nom} ne suit pas`, texte: `Le chef de file valorise l'entreprise ${Math.round((c.chef.preMoney / o.preMoney - 1) * 100)} % au-dessus de son offre : trop cher pour ${o.nom}.` });
+    for (const o of c.refus) {
+      const ecart = Math.round((c.chef.preMoney / o.preMoney - 1) * 100);
+      noter(e, {
+        type: 'evenement',
+        titre: L(`${nomL(o.nom, 'fr')} ne suit pas`, `${nomL(o.nom, 'en')} does not follow`),
+        texte: L(`Le chef de file valorise l'entreprise ${ecart} % au-dessus de son offre : trop cher pour ${nomL(o.nom, 'fr')}.`, `The lead values the company ${ecart}% above its own offer: too expensive for ${nomL(o.nom, 'en')}.`),
+      });
+    }
     signerOffre(e, c.tour);
   } else if (action.type === 'negocier') {
     const { duree } = negocier(e, action.id, rng);
@@ -292,14 +313,14 @@ export function verifierFin(e) {
 export function piocher(e, contenus, rng) {
   if (e.fin) return null;
   if (e.levee && !e.file.length) ajouterFile(e, { special: e.levee.offres.length ? 'levee' : 'echecLevee' });
-  if (!e.file.length && doitLever(e)) ouvrirLevee(e, contenus.cadre, rng);
+  if (!e.file.length && doitLever(e)) ouvrirLevee(e, cadrePays(e.pays), rng);
   if (!e.file.length && e.mois >= 108) ajouterFile(e, { special: 'liquidite' });
   if (!e.file.length && e.etape >= 1 && runway(e) < 3 && !e.vus.acquihire && !e.levee) {
     e.vus.acquihire = true;
-    ajouterFile(e, { special: 'sortie', sortie: genererSortie(e, contenus.cadre, rng, { acquihire: true }) });
+    ajouterFile(e, { special: 'sortie', sortie: genererSortie(e, cadrePays(e.pays), rng, { acquihire: true }) });
   }
   if (!e.file.length && !e.levee && e.mois >= 24 && (e.etape >= 2 || e.mois >= 40) && rng() < 0.045) {
-    ajouterFile(e, { special: 'sortie', sortie: genererSortie(e, contenus.cadre, rng) });
+    ajouterFile(e, { special: 'sortie', sortie: genererSortie(e, cadrePays(e.pays), rng) });
   }
   while (e.file.length) {
     const c = e.file.shift();

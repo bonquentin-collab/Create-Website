@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dilution, le jeu du fondateur</title>
-<meta name="description" content="Un jeu de cartes : vous fondez une startup, levez des fonds, choisissez entre plusieurs term sheets… et découvrez à la vente ce que vous touchez vraiment. Avec les calculs expliqués pas à pas.">
+<meta name="description" content="Un jeu de cartes, en français ou en anglais, pour cinq pays européens : vous fondez une startup, levez des fonds, choisissez entre plusieurs term sheets… et découvrez à la vente ce que vous touchez vraiment.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Dilution, le jeu du fondateur">
 <meta property="og:description" content="Fondez une startup, choisissez vos investisseurs, et découvrez ce que vous touchez vraiment à la vente.">
@@ -16,11 +16,12 @@
 <link rel="stylesheet" href="css/jeu.css">
 </head>
 <body>
-<a class="evitement" href="#scene">Aller au jeu</a>
+<a class="evitement" id="lien-evitement" href="#scene">Aller au jeu</a>
 <header class="entete">
   <h1 class="marque">Dilution</h1>
   <div class="calendrier" id="calendrier" aria-live="polite"></div>
-  <nav class="menu" aria-label="Outils">
+  <nav class="menu" id="menu" aria-label="Outils">
+    <button class="bouton-entete" id="btn-reglages" type="button">France</button>
     <button class="bouton-entete" id="btn-tableau" type="button">Tableau de bord</button>
     <button class="bouton-entete" id="btn-journal" type="button">Journal</button>
     <button class="bouton-entete" id="btn-lexique" type="button">Lexique</button>
@@ -47,7 +48,7 @@
   </div>
 </dialog>
 
-<footer class="pied">
+<footer class="pied" id="pied">
   Jeu pédagogique : chiffres stylisés, droit simplifié (séries pari passu, pas de fiscalité). Ce n'est pas un conseil juridique ni financier.
   Rien n'est envoyé : tout se calcule dans votre navigateur.
 </footer>

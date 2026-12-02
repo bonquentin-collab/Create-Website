@@ -3,6 +3,9 @@
 import { bouger, diluer, noter, programmer, partVous, voixDuBoard, investi, feve } from '../../etat.js';
 import { emettre, annuler, lever, total, part } from '../../captable.js';
 import { decrypter, vendre, runway } from '../../moteur.js';
+import { L } from '../../i18n.js';
+
+const ken = (x) => (Math.abs(x) >= 1e6 ? `€${(x / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })}M` : `€${Math.round(x / 1000).toLocaleString('en-GB')}k`);
 
 const k = (x) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M€` : `${Math.round(x / 1000).toLocaleString('fr-FR')} k€`);
 const pctTxt = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
@@ -18,7 +21,7 @@ export function nonAcquis(e) {
   return Math.max(0, 1 - ecoule / 48);
 }
 
-// Émet des BSA ou des actions ordinaires à un tiers, en expliquant la dilution.
+// Émet des {warrants} ou des actions ordinaires à un tiers, en expliquant la dilution.
 function emettreA(e, id, nom, partCible, titre, texte) {
   const T = total(e.table);
   diluer(e, emettre(e.table, { id, nom, actions: (T * partCible) / (1 - partCible) }), { titre, texte });
@@ -47,8 +50,9 @@ export const DILEMMES = [
           diluer(e, annuler(e.table, 'vous', d.actions * perdu), {
             titre: 'Votre départ : les actions non acquises sont annulées',
             texte: perdu >= 1
-              ? 'Vous partez avant la fin de la première année (le cliff) : toutes vos actions sont rachetées à leur valeur nominale. Vous partez les mains vides.'
-              : `Vous partez avant la fin de votre vesting : ${pctTxt(perdu)} de vos actions sont rachetées à leur valeur nominale. C'est la clause de « bad leaver ».`,
+              ? L('Vous partez avant la fin de la première année (le cliff) : toutes vos actions sont rachetées à leur valeur nominale. Vous partez les mains vides.', 'You leave before the end of the first year (the cliff): all your shares are bought back at nominal value. You leave empty-handed.')
+              : L(`Vous partez avant la fin de votre vesting : ${pctTxt(perdu)} de vos actions sont rachetées à leur valeur nominale. C'est la clause de « bad leaver ».`,
+                `You leave before the end of your vesting: ${(perdu * 100).toLocaleString('en-GB', { maximumFractionDigits: 1 })}% of your shares are bought back at nominal value. That is the bad leaver clause.`),
           });
         }
         vendre(e, { prix: Math.round((e.derniere?.postMoney ?? 2e6) / 1e5) * 1e5, acheteur: 'personne' }, 'depart');
@@ -63,8 +67,8 @@ export const DILEMMES = [
       label: 'Mettre mes 40 k€ d’économies',
       effet: (e) => {
         e.tresorerie += 40_000;
-        e.notes.push({ id: `fondateur-${e.mois}`, nom: 'Vous (BSA AIR, vos économies)', montant: 40_000, decote: 0.2, plafondValo: null });
-        noter(e, { type: 'clause', titre: 'Vos économies en BSA AIR', texte: 'Elles se convertiront en actions à la prochaine levée. Si la boîte meurt avant, elles sont perdues.', terme: 'bsaair' });
+        e.notes.push({ id: `fondateur-${e.mois}`, nom: L('Vous ({convertible}, vos économies)', 'You ({convertible}, your savings)'), montant: 40_000, decote: 0.2, plafondValo: null });
+        noter(e, { type: 'clause', titre: 'Vos économies en {convertible}', texte: 'Elles se convertiront en actions à la prochaine levée. Si la boîte meurt avant, elles sont perdues.', terme: 'bsaair' });
       },
     },
     d: {
@@ -72,7 +76,7 @@ export const DILEMMES = [
       effet: (e) => {
         e.tresorerie += 200_000;
         e.drapeaux.hypotheque = true;
-        e.notes.push({ id: `fondateur-${e.mois}`, nom: 'Vous (BSA AIR, l’hypothèque)', montant: 200_000, decote: 0.2, plafondValo: null });
+        e.notes.push({ id: `fondateur-${e.mois}`, nom: L('Vous ({convertible}, l’hypothèque)', 'You ({convertible}, the mortgage)'), montant: 200_000, decote: 0.2, plafondValo: null });
         bouger(e, { equipe: 6 });
         noter(e, { type: 'evenement', titre: 'Vous hypothéquez votre appartement', texte: 'Six mois de plus pour la boîte. En cas de faillite, vous perdez aussi votre logement.' });
       },
@@ -100,12 +104,12 @@ export const DILEMMES = [
   {
     id: 'theo-equity', qui: 'cto', unique: true, cond: (e) => e.mois >= 8,
     texte: "« Je bosse comme un cofondateur depuis le début, pour un salaire de stagiaire. Je veux 5 % du capital, comme un associé. Sinon j'écoute les recruteurs qui m'appellent. »",
-    g: { label: 'Refuser', effet: (e, rng) => { if (rng() < 0.6) { bouger(e, { produit: -22, equipe: -12 }); noter(e, { type: 'evenement', titre: 'Théo démissionne', texte: 'Le seul à connaître le code part chez un concurrent.' }); } else bouger(e, { equipe: -8 }); } },
-    h: { label: '2 % en BSPCE avec vesting', effet: (e) => { emettreA(e, 'esop', 'Pool BSPCE (salariés)', 0.02, 'BSPCE pour Théo (2 %)', 'Des BSPCE sous vesting : Théo les gagne s’il reste. Tout le monde est un peu dilué.'); bouger(e, { equipe: 4 }); } },
+    g: { label: 'Refuser', effet: (e, rng) => { if (rng() < 0.6) { bouger(e, { produit: -22, equipe: -12 }); noter(e, { type: 'evenement', titre: '{cto} démissionne', texte: 'Le seul à connaître le code part chez un concurrent.' }); } else bouger(e, { equipe: -8 }); } },
+    h: { label: '2 % en {stockOptions} avec vesting', effet: (e) => { emettreA(e, 'esop', '{pool}', 0.02, '{stockOptions} pour {cto} (2 %)', 'Des {stockOptions} sous vesting : {cto} les gagne s’il reste. Tout le monde est un peu dilué.'); bouger(e, { equipe: 4 }); } },
     d: {
       label: 'Lui donner 5 %',
       effet: (e) => {
-        emettreA(e, 'theo', 'Théo (associé)', 0.05, 'Théo devient associé (5 %)', 'Cinq pour cent d’actions ordinaires, émises pour lui : tous les actionnaires sont dilués d’autant.');
+        emettreA(e, 'theo', L('{cto} (associé)', '{cto} (partner)'), 0.05, '{cto} devient associé (5 %)', 'Cinq pour cent d’actions ordinaires, émises pour lui : tous les actionnaires sont dilués d’autant.');
         bouger(e, { equipe: 10, produit: 6 });
       },
       diluteVisible: true,
@@ -113,8 +117,8 @@ export const DILEMMES = [
   },
   {
     id: 'ami-sous-performe', qui: 'ines', delai: 30, cond: (e) => e.mois >= 6 && e.table.some((d) => d.id === 'ines'),
-    texte: "« Julien, ton ami d'école et notre premier salarié, ne suit plus. L'équipe compense ses erreurs et commence à râler. Il ne se doute de rien. »",
-    g: { label: 'Le garder, il était là au début', effet: (e) => { bouger(e, { equipe: -8 }); programmer(e, 'julien-suite', 4, 'Vous avez gardé Julien'); } },
+    texte: "« {ami}, ton ami d'école et notre premier salarié, ne suit plus. L'équipe compense ses erreurs et commence à râler. Il ne se doute de rien. »",
+    g: { label: 'Le garder, il était là au début', effet: (e) => { bouger(e, { equipe: -8 }); programmer(e, 'julien-suite', 4, 'Vous avez gardé {ami}'); } },
     h: { label: 'Lui proposer un autre poste', effet: (e) => bouger(e, { equipe: -2, produit: -2 }) },
     d: { label: 'S’en séparer', effet: (e) => { e.burn -= 4_000; bouger(e, { equipe: -6, produit: 3 }); } },
   },
@@ -127,22 +131,22 @@ export const DILEMMES = [
   },
   {
     id: 'promesses-bspce', qui: 'cto', unique: true, cond: (e) => e.etape >= 1,
-    texte: "« Tu avais promis des BSPCE à oral aux cinq premiers salariés. Le pool ne prévoyait rien pour eux. Ils demandent quand ils signent. »",
-    g: { label: '« Je n’ai rien promis »', effet: (e) => { bouger(e, { equipe: -18 }); programmer(e, 'depart-anciens', 3, 'Vous avez renié vos promesses de BSPCE'); } },
-    d: { label: 'Tenir parole : 3 % de BSPCE', effet: (e) => { emettreA(e, 'esop', 'Pool BSPCE (salariés)', 0.03, 'BSPCE promis aux premiers salariés (3 %)', 'Une promesse orale tenue coûte de la dilution, mais pas de démission.'); bouger(e, { equipe: 10 }); } },
+    texte: "« Tu avais promis des {stockOptions} à oral aux cinq premiers salariés. Le pool ne prévoyait rien pour eux. Ils demandent quand ils signent. »",
+    g: { label: '« Je n’ai rien promis »', effet: (e) => { bouger(e, { equipe: -18 }); programmer(e, 'depart-anciens', 3, 'Vous avez renié vos promesses de {stockOptions}'); } },
+    d: { label: 'Tenir parole : 3 % de {stockOptions}', effet: (e) => { emettreA(e, 'esop', '{pool}', 0.03, '{stockOptions} promis aux premiers salariés (3 %)', 'Une promesse orale tenue coûte de la dilution, mais pas de démission.'); bouger(e, { equipe: 10 }); } },
   },
   {
     id: 'salaires-marche', qui: 'cto', delai: 20, cond: (e) => e.etape >= 1,
     texte: "« Le marché s'est envolé : les grands groupes paient 20 % de plus. Toute l'équipe tech demande une augmentation de 10 %. Collectivement. »",
     g: { label: 'Refuser', effet: (e) => bouger(e, { equipe: -14, produit: -5 }) },
-    h: { label: '5 % et des BSPCE', effet: (e) => { e.burn *= 1.03; bouger(e, { equipe: 4 }); } },
+    h: { label: '5 % et des {stockOptions}', effet: (e) => { e.burn *= 1.03; bouger(e, { equipe: 4 }); } },
     d: { label: 'Accepter les 10 %', effet: (e) => { e.burn *= 1.07; bouger(e, { equipe: 9 }); } },
   },
   {
     id: 'debauchage', qui: 'cto', unique: true, cond: (e) => e.etape >= 1,
     texte: "« Le concurrent qui a levé 80 M$ propose le double de salaire à cinq de nos développeurs. Trois ont déjà passé les entretiens. »",
     g: { label: 'Laisser partir', effet: (e) => { bouger(e, { produit: -15, equipe: -8 }); e.burn -= 12_000; } },
-    h: { label: 'Rétention en BSPCE (2 %)', effet: (e) => { emettreA(e, 'esop', 'Pool BSPCE (salariés)', 0.02, 'BSPCE de rétention (2 %)', 'Pour garder l’équipe, on émet des BSPCE : la dilution est le prix de la fidélité.'); bouger(e, { equipe: 6 }); } },
+    h: { label: 'Rétention en {stockOptions} (2 %)', effet: (e) => { emettreA(e, 'esop', '{pool}', 0.02, '{stockOptions} de rétention (2 %)', 'Pour garder l’équipe, on émet des {stockOptions} : la dilution est le prix de la fidélité.'); bouger(e, { equipe: 6 }); } },
     d: { label: 'Aligner les salaires', effet: (e) => { e.burn += 25_000; bouger(e, { equipe: 8 }); } },
   },
 
@@ -198,7 +202,7 @@ export const DILEMMES = [
     d: {
       label: 'Payer en actions (8 %)',
       effet: (e) => {
-        emettreA(e, 'concurrent', 'Fondateurs du concurrent racheté', 0.08, 'Rachat d’un concurrent en actions (8 %)', 'Pas un euro dépensé, mais 8 % du capital pour les fondateurs rachetés. C’est une dilution comme une autre.');
+        emettreA(e, 'concurrent', L('Fondateurs du concurrent racheté', 'Founders of the acquired competitor'), 0.08, 'Rachat d’un concurrent en actions (8 %)', 'Pas un euro dépensé, mais 8 % du capital pour les fondateurs rachetés. C’est une dilution comme une autre.');
         e.mrr *= 1.25; e.burn += 35_000;
         programmer(e, 'integration', 4, 'Vous avez racheté un concurrent');
       },
@@ -207,13 +211,13 @@ export const DILEMMES = [
   },
   {
     id: 'client-bsa', qui: 'corporate', unique: true, cond: (e) => e.mois >= 6,
-    texte: "« Nous signons un contrat de 200 k€ par an, à une condition : des BSA pour 3 % de votre capital. Nous voulons profiter de votre croissance, puisque nous y contribuons. »",
+    texte: "« Nous signons un contrat de 200 k€ par an, à une condition : des {warrants} pour 3 % de votre capital. Nous voulons profiter de votre croissance, puisque nous y contribuons. »",
     g: { label: 'Refuser', effet: () => {} },
     d: {
       label: 'Accepter',
       effet: (e) => {
         e.mrr += 17_000;
-        emettreA(e, 'client-bsa', 'Hexaflow (BSA client)', 0.03, 'BSA donnés à un client (3 %)', 'Un client devient actionnaire. S’il part, il garde ses BSA.');
+        emettreA(e, 'client-bsa', L('Hexaflow ({warrants} client)', 'Hexaflow (customer {warrants})'), 0.03, '{warrants} donnés à un client (3 %)', 'Un client devient actionnaire. S’il part, il garde ses {warrants}.');
         programmer(e, 'client-bsa-depart', 9, 'Vous avez donné 3 % à un client');
       },
       diluteVisible: true,
@@ -223,7 +227,7 @@ export const DILEMMES = [
   // ───────── Financements, fiscalité ─────────
   {
     id: 'jei', qui: 'avocat', unique: true, cond: (e) => e.mois >= 4,
-    texte: "« Le statut de Jeune entreprise innovante réduit vos charges sociales sur la R&D. On peut déclarer vos développeurs à 100 % en R&D… ce qui est généreux. Ou à 50 %, ce qui est exact. »",
+    texte: "« Parlons de {statutRD} : le dispositif {effetStatutRD}. On peut déclarer vos développeurs à 100 % en R&D… ce qui est généreux. Ou à 50 %, ce qui est exact. »",
     g: { label: 'Ne rien demander', effet: () => {} },
     h: { label: 'Déclarer 50 %, l’exact', effet: (e) => { e.burn *= 0.96; } },
     d: { label: 'Déclarer 100 %', effet: (e) => { e.burn *= 0.92; programmer(e, 'controle-fiscal', 14, 'Vous avez déclaré 100 % de R&D'); } },
@@ -236,15 +240,15 @@ export const DILEMMES = [
   },
   {
     id: 'pont-insiders', qui: voixDuBoard, force: true, unique: true, cond: (e) => e.etape >= 1 && runway(e) < 12 && !e.levee && e.derniere,
-    texte: (e) => `« Le marché est fermé. Nous pouvons remettre de l'argent nous-mêmes, mais à la moitié du prix de la dernière levée, soit ${k(e.derniere.postMoney * 0.5)} de valorisation. Ou un BSA AIR sans plafond avec 30 % de décote. »`,
+    texte: (e) => `« Le marché est fermé. Nous pouvons remettre de l'argent nous-mêmes, mais à la moitié du prix de la dernière levée, soit ${k(e.derniere.postMoney * 0.5)} de valorisation. Ou un {convertible} sans plafond avec 30 % de décote. »`,
     g: { label: 'Couper 40 % des dépenses', effet: (e) => { e.burn *= 0.6; bouger(e, { equipe: -20, produit: -6 }); } },
     h: {
-      label: 'BSA AIR à 30 % de décote',
+      label: '{convertible} à 30 % de décote',
       effet: (e) => {
         const montant = Math.round((e.burn * 8) / 50_000) * 50_000;
-        e.notes.push({ id: `pont-insiders-${e.mois}`, nom: 'Pont des investisseurs (BSA AIR, 30 %)', montant, decote: 0.3, plafondValo: null });
+        e.notes.push({ id: `pont-insiders-${e.mois}`, nom: L('Pont des investisseurs ({convertible}, 30 %)', 'Insider bridge ({convertible}, 30%)'), montant, decote: 0.3, plafondValo: null });
         e.tresorerie += montant;
-        noter(e, { type: 'clause', titre: `Pont de ${k(montant)} en BSA AIR, décote 30 %`, texte: 'Rien ne bouge aujourd’hui ; la note se convertira avec 30 % de réduction au prochain tour.', terme: 'bsaair', cachee: true });
+        noter(e, { type: 'clause', titre: L(`Pont de ${k(montant)} en {convertible}, décote 30 %`, `${ken(montant)} bridge in {convertible}, 30% discount`), texte: 'Rien ne bouge aujourd’hui ; la note se convertira avec 30 % de réduction au prochain tour.', terme: 'bsaair', cachee: true });
       },
     },
     d: {
@@ -252,7 +256,7 @@ export const DILEMMES = [
       effet: (e) => {
         const montant = Math.round((e.burn * 10) / 50_000) * 50_000;
         const c = e.derniere.conditions ?? { multiple: 1, participatif: false, plafond: null, antiDilution: 'moyenne' };
-        const o = { id: `pont-${e.mois}`, nom: 'Pont des investisseurs actuels', serie: 'Pont', etapeCible: e.etape, montant, preMoney: e.derniere.postMoney * 0.5, ...c, autres: [], sieges: 0 };
+        const o = { id: `pont-${e.mois}`, nom: L('Pont des investisseurs actuels', 'Insider bridge round'), serie: 'Pont', etapeCible: e.etape, montant, preMoney: e.derniere.postMoney * 0.5, ...c, autres: [], sieges: 0 };
         const calcul = { type: 'levee', ...JSON.parse(JSON.stringify(decrypter(e, o))) };
         const r = lever(e.table, { ...o, notes: e.notes });
         diluer(e, r.table, { titre: 'Down round à moitié prix', texte: 'Le prix par action baisse : toutes les clauses d’anti-dilution se déclenchent.', calcul });
@@ -275,7 +279,7 @@ export const SUITES_DILEMMES = [
   }),
   suite({
     id: 'julien-suite', qui: 'ines',
-    texte: "« Deux développeurs seniors ont démissionné : ils disent qu'ils en ont assez de refaire le travail de Julien. Et Julien, lui, demande une augmentation. »",
+    texte: "« Deux développeurs seniors ont démissionné : ils disent qu'ils en ont assez de refaire le travail de {ami}. Et {ami}, lui, demande une augmentation. »",
     g: { label: 'Le garder encore', effet: (e) => bouger(e, { equipe: -15, produit: -8 }) },
     d: { label: 'S’en séparer, enfin', effet: (e) => bouger(e, { equipe: 4 }) },
   }),
@@ -333,7 +337,7 @@ export const SUITES_DILEMMES = [
     id: 'plateforme-regles', qui: 'marche', cond: (e) => e.drapeaux.dependance,
     texte: "La plateforme change ses règles du jour au lendemain : vos produits sont déréférencés au profit de sa propre application, lancée la semaine dernière. Elle vous ressemble beaucoup.",
     g: { label: 'Reconstruire nos canaux', effet: (e) => { e.mrr *= 0.65; e.burn += 10_000; e.drapeaux.dependance = false; bouger(e, { investisseurs: -10 }); } },
-    d: { label: 'Saisir l’Autorité de la concurrence', effet: (e) => { e.mrr *= 0.6; e.tresorerie -= 50_000; bouger(e, { investisseurs: -6, equipe: 4 }); } },
+    d: { label: 'Saisir {autoriteConcurrence}', effet: (e) => { e.mrr *= 0.6; e.tresorerie -= 50_000; bouger(e, { investisseurs: -6, equipe: 4 }); } },
   }),
   suite({
     id: 'licence-copie', qui: 'marche',
@@ -349,13 +353,13 @@ export const SUITES_DILEMMES = [
   }),
   suite({
     id: 'client-bsa-depart', qui: 'corporate',
-    texte: "« Nous ne renouvelons pas le contrat : changement de stratégie groupe. Nous gardons évidemment nos BSA, c'était dans l'accord. »",
-    g: { label: 'Leur proposer de racheter les BSA', effet: (e) => { e.mrr = Math.max(0, e.mrr - 17_000); e.tresorerie -= 120_000; diluer(e, annuler(e.table, 'client-bsa', Infinity), { titre: 'Rachat des BSA du client', texte: 'Vous rachetez les BSA du client : relution, payée en trésorerie.' }); } },
+    texte: "« Nous ne renouvelons pas le contrat : changement de stratégie groupe. Nous gardons évidemment nos {warrants}, c'était dans l'accord. »",
+    g: { label: 'Leur proposer de racheter les {warrants}', effet: (e) => { e.mrr = Math.max(0, e.mrr - 17_000); e.tresorerie -= 120_000; diluer(e, annuler(e.table, 'client-bsa', Infinity), { titre: 'Rachat des {warrants} du client', texte: 'Vous rachetez les {warrants} du client : relution, payée en trésorerie.' }); } },
     d: { label: 'Les laisser au capital', effet: (e) => { e.mrr = Math.max(0, e.mrr - 17_000); bouger(e, { investisseurs: -4 }); } },
   }),
   suite({
     id: 'controle-fiscal', qui: 'avocat',
-    texte: "« L'administration fiscale contrôle votre statut de Jeune entreprise innovante. Vos développeurs passaient visiblement 100 % de leur temps en R&D… y compris le support client. »",
+    texte: "« Contrôle fiscal : {fisc} examine {statutRD}. Vos développeurs passaient visiblement 100 % de leur temps en R&D… y compris le support client. »",
     g: { label: 'Contester', effet: (e, rng) => { e.tresorerie -= 25_000; if (rng() < 0.4) noter(e, { type: 'evenement', titre: 'Contrôle classé', texte: 'Le contrôleur se contente d’un redressement symbolique.' }); else { e.tresorerie -= 180_000; bouger(e, { investisseurs: -10 }); } } },
     d: { label: 'Payer le redressement', effet: (e) => { e.tresorerie -= 150_000; e.burn /= 0.92; bouger(e, { investisseurs: -5 }); } },
   }),
@@ -372,7 +376,7 @@ export const SUITES_DILEMMES = [
         e.tresorerie += 5.5e6;
         const T = total(e.table);
         const prix = (e.derniere?.prix ?? prixAction(e)) * 1.1;
-        diluer(e, emettre(e.table, { id: 'eic-fonds', nom: 'Fonds EIC (actions ordinaires)', actions: 3e6 / prix }), { titre: 'Le fonds EIC investit 3 M€', texte: `Des actions ordinaires, sans préférence de liquidation, à ${prix.toFixed(2)} € l’action : la dilution la plus « propre » possible.` });
+        diluer(e, emettre(e.table, { id: 'eic-fonds', nom: L('Fonds EIC (actions ordinaires)', 'EIC fund (ordinary shares)'), actions: 3e6 / prix }), { titre: 'Le fonds EIC investit 3 M€', texte: L(`Des actions ordinaires, sans préférence de liquidation, à ${prix.toFixed(2)} € l’action : la dilution la plus « propre » possible.`, `Ordinary shares, no liquidation preference, at €${prix.toFixed(2)} per share: the "cleanest" dilution possible.`) });
         noter(e, { type: 'clause', titre: 'Subvention EIC de 2,5 M€', texte: 'Le financement non dilutif le plus important d’Europe pour une start-up.' });
         void T;
       },

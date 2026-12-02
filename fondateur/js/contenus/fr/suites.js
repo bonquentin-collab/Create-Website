@@ -3,6 +3,9 @@
 // L'interface rappelle alors le choix d'origine (« Suite de votre choix : … »).
 import { bouger, diluer, noter, programmer, voixDuBoard, investi } from '../../etat.js';
 import { annuler, total } from '../../captable.js';
+import { L } from '../../i18n.js';
+
+const ken = (x) => (Math.abs(x) >= 1e6 ? `€${(x / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })}M` : `€${Math.round(x / 1000).toLocaleString('en-GB')}k`);
 
 const k = (x) => `${Math.round(x / 1000).toLocaleString('fr-FR')} k€`;
 const suite = (carte) => ({ force: true, unique: true, ...carte });
@@ -52,8 +55,8 @@ export const CARTES_SUITES = [
   }),
   suite({
     id: 'racheter-ines', qui: 'avocat', cond: (e) => e.table.some((d) => d.id === 'ines'),
-    texte: (e) => `« Inès détient toujours sa part sans travailler chez vous. Les fonds demandent que la société rachète ses actions. Elle accepte pour ${k(Math.max(50_000, (e.derniere?.prix ?? 1) * 0.3 * (e.table.find((d) => d.id === 'ines')?.actions ?? 0)))}, payés par la trésorerie. »`,
-    g: { label: 'Garder Inès au capital', effet: (e) => bouger(e, { investisseurs: -8 }) },
+    texte: (e) => `« {cofondatrice} détient toujours sa part sans travailler chez vous. Les fonds demandent que la société rachète ses actions. Elle accepte pour ${k(Math.max(50_000, (e.derniere?.prix ?? 1) * 0.3 * (e.table.find((d) => d.id === 'ines')?.actions ?? 0)))}, payés par la trésorerie. »`,
+    g: { label: 'Garder {cofondatrice} au capital', effet: (e) => bouger(e, { investisseurs: -8 }) },
     d: {
       label: 'Racheter ses actions',
       effet: (e) => {
@@ -61,7 +64,7 @@ export const CARTES_SUITES = [
         const prix = Math.max(50_000, (e.derniere?.prix ?? 1) * 0.3 * d.actions);
         e.tresorerie -= prix;
         e.drapeaux.capitalMort = false;
-        diluer(e, annuler(e.table, 'ines', d.actions), { titre: 'Rachat des actions d’Inès', texte: `La société rachète et annule les actions d’Inès pour ${k(prix)}. Tout le monde remonte : c’est une relution, payée en trésorerie.` });
+        diluer(e, annuler(e.table, 'ines', d.actions), { titre: 'Rachat des actions d’{cofondatrice}', texte: L(`La société rachète et annule les actions d’{cofondatrice} pour ${k(prix)}. Tout le monde remonte : c’est une relution, payée en trésorerie.`, `The company buys back and cancels {cofondatrice}'s shares for ${ken(prix)}. Everyone's stake goes up: accretion, paid in cash.`) });
         bouger(e, { investisseurs: 8 });
       },
     },
@@ -137,7 +140,7 @@ export const CARTES_SUITES = [
   suite({
     id: 'vp-sales-bilan', qui: voixDuBoard,
     texte: (e) => e.drapeaux.vpPerf
-      ? "« Votre VP Sales a dépassé ses objectifs de 40 %. Elle demande à passer COO, avec 1 % de BSPCE en plus. »"
+      ? "« Votre VP Sales a dépassé ses objectifs de 40 %. Elle demande à passer COO, avec 1 % de {stockOptions} en plus. »"
       : "« Votre VP Sales n'a fait que 40 % de ses objectifs en six mois. Elle accuse le produit, le produit l'accuse elle. »",
     g: { label: (e) => (e.drapeaux.vpPerf ? 'Non, elle reste VP' : 'S’en séparer'), effet: (e) => { if (e.drapeaux.vpPerf) bouger(e, { equipe: -6 }); else { e.burn -= 15_000; e.croissanceBonus -= 0.02; bouger(e, { equipe: -4 }); } } },
     d: {
@@ -145,7 +148,7 @@ export const CARTES_SUITES = [
       effet: (e) => {
         if (e.drapeaux.vpPerf) {
           const T = total(e.table);
-          diluer(e, e.table.map((x) => (x.id === 'esop' ? { ...x, actions: x.actions + T * 0.01 } : x)), { titre: 'BSPCE de la nouvelle COO (+1 %)', texte: 'Ses nouveaux BSPCE s’ajoutent au pool : tout le monde est un peu dilué.' });
+          diluer(e, e.table.map((x) => (x.id === 'esop' ? { ...x, actions: x.actions + T * 0.01 } : x)), { titre: '{stockOptions} de la nouvelle COO (+1 %)', texte: 'Ses nouveaux {stockOptions} s’ajoutent au pool : tout le monde est un peu dilué.' });
           bouger(e, { equipe: 8 }); e.croissanceBonus += 0.02;
         } else bouger(e, { investisseurs: -5 });
       },
@@ -159,36 +162,36 @@ export const CARTES_SUITES = [
   }),
   suite({
     id: 'talents-partent', qui: 'cto',
-    texte: "« Sans recharge du pool BSPCE, je ne peux rien proposer aux seniors. Notre lead data part chez un concurrent qui lui offre 0,5 % du capital. »",
+    texte: "« Sans recharge du pool de {stockOptions}, je ne peux rien proposer aux seniors. Notre lead data part chez un concurrent qui lui offre 0,5 % du capital. »",
     g: { label: 'Tant pis', effet: (e) => bouger(e, { produit: -8, equipe: -6 }) },
     d: { label: 'Contre-offre en salaire', effet: (e) => { e.burn += 3_000; bouger(e, { equipe: 3 }); } },
   }),
   suite({
     id: 'secondaire-equipe', qui: 'cto',
-    texte: "« L'équipe a appris que tu as vendu une partie de tes actions. Certains se demandent si tu crois encore au projet. Et pourquoi eux ne peuvent pas vendre leurs BSPCE. »",
+    texte: "« L'équipe a appris que tu as vendu une partie de tes actions. Certains se demandent si tu crois encore au projet. Et pourquoi eux ne peuvent pas vendre leurs {stockOptions}. »",
     g: { label: 'Expliquer en réunion', effet: (e) => bouger(e, { equipe: 3 }) },
-    d: { label: 'Ouvrir un rachat de BSPCE pour l’équipe', effet: (e) => { e.tresorerie -= 80_000; bouger(e, { equipe: 12 }); } },
+    d: { label: 'Ouvrir un rachat de {stockOptions} pour l’équipe', effet: (e) => { e.tresorerie -= 80_000; bouger(e, { equipe: 12 }); } },
   }),
 
   // ───────── Expansion et financement ─────────
   suite({
     id: 'berlin-bilan', qui: voixDuBoard,
     texte: (e) => (e.croissanceBonus > 0.02
-      ? "« Berlin décolle : trois grands comptes signés. Votre country manager veut ouvrir Munich. »"
-      : "« Berlin ne décolle pas. Votre country manager allemand a démissionné et le bureau coûte 22 k€ par mois. »"),
-    g: { label: (e) => (e.croissanceBonus > 0.02 ? 'Consolider Berlin' : 'Fermer Berlin'), effet: (e) => { if (e.croissanceBonus <= 0.02) { e.burn = Math.max(10_000, e.burn - 22_000); bouger(e, { investisseurs: -6 }); } else bouger(e, { produit: 3 }); } },
-    d: { label: (e) => (e.croissanceBonus > 0.02 ? 'Ouvrir Munich' : 'Recruter un nouveau manager'), effet: (e) => { e.burn += 15_000; e.croissanceBonus += 0.02; } },
+      ? "« {villeExpansion} décolle : trois grands comptes signés. Votre country manager veut ouvrir {villeExpansion2}. »"
+      : "« {villeExpansion} ne décolle pas. Votre country manager a démissionné et le bureau coûte 22 k€ par mois. »"),
+    g: { label: (e) => (e.croissanceBonus > 0.02 ? 'Consolider {villeExpansion}' : 'Fermer {villeExpansion}'), effet: (e) => { if (e.croissanceBonus <= 0.02) { e.burn = Math.max(10_000, e.burn - 22_000); bouger(e, { investisseurs: -6 }); } else bouger(e, { produit: 3 }); } },
+    d: { label: (e) => (e.croissanceBonus > 0.02 ? 'Ouvrir {villeExpansion2}' : 'Recruter un nouveau manager'), effet: (e) => { e.burn += 15_000; e.croissanceBonus += 0.02; } },
   }),
   suite({
     id: 'usa-flip', qui: 'avocat', cond: (e) => e.drapeaux.us,
-    texte: "« Petit détail du passage au Delaware : vos BSPCE français ne valent plus rien, il faut des stock-options américaines, moins avantageuses fiscalement pour l'équipe. Et 120 k€ de frais d'avocats. Des deux côtés de l'Atlantique. »",
+    texte: "« Petit détail du passage au Delaware : vos {stockOptions} actuels ne valent plus rien, il faut des stock-options américaines, moins avantageuses fiscalement pour l'équipe. Et 120 k€ de frais d'avocats. Des deux côtés de l'Atlantique. »",
     g: { label: 'Faire le minimum', effet: (e) => { e.tresorerie -= 40_000; bouger(e, { equipe: -12 }); } },
     d: { label: 'Tout faire proprement', effet: (e) => { e.tresorerie -= 120_000; bouger(e, { equipe: -3, investisseurs: 5 }); } },
   }),
   suite({
     id: 'hugues-espion', qui: 'cto', cond: (e) => investi(e, 'ma-'),
-    texte: "« Hugues, le CFO, envoie nos chiffres à Marc-Antoine avant même qu'on les voie. Hier, Marc-Antoine m'a félicité pour un contrat que je n'avais pas encore signé. »",
-    g: { label: 'Recadrer Hugues', effet: (e) => bouger(e, { investisseurs: -8, equipe: 4 }) },
+    texte: "« {cfo}, le CFO, envoie nos chiffres à {flatteur} avant même qu'on les voie. Hier, {flatteur} m'a félicité pour un contrat que je n'avais pas encore signé. »",
+    g: { label: 'Recadrer {cfo}', effet: (e) => bouger(e, { investisseurs: -8, equipe: 4 }) },
     d: { label: 'Laisser faire', effet: (e) => bouger(e, { equipe: -8, investisseurs: 4 }) },
   }),
   suite({
@@ -201,20 +204,20 @@ export const CARTES_SUITES = [
     id: 'covenant', qui: voixDuBoard, cond: (e) => e.dette && e.mrr < e.burn * 0.6,
     texte: "« La banque a regardé vos chiffres : vous ne respectez plus les covenants du prêt, le ratio revenus sur dépenses est sous le seuil. Elle peut exiger le remboursement immédiat. »",
     g: { label: 'Rembourser maintenant', effet: (e) => { e.tresorerie -= e.dette.mensualite * e.dette.restant; e.dette = null; } },
-    h: { label: 'Négocier un délai (BSA en plus)', effet: (e) => { const T = total(e.table); diluer(e, e.table.map((x) => (x.id === 'banque' ? { ...x, actions: x.actions + T * 0.01 } : x)), { titre: 'BSA supplémentaires pour la banque (+1 %)', texte: 'Le délai se paie en capital : la banque reçoit 1 % de plus.' }); } },
+    h: { label: 'Négocier un délai ({warrants} en plus)', effet: (e) => { const T = total(e.table); diluer(e, e.table.map((x) => (x.id === 'banque' ? { ...x, actions: x.actions + T * 0.01 } : x)), { titre: '{warrants} supplémentaires pour la banque (+1 %)', texte: 'Le délai se paie en capital : la banque reçoit 1 % de plus.' }); } },
     d: { label: 'Couper le burn de 25 %', effet: (e) => { e.burn *= 0.75; bouger(e, { equipe: -15 }); } },
   }),
   suite({
     id: 'bpi-remboursement', qui: 'bpi',
-    texte: "« Bonjour ! Comme prévu, la première échéance de l'avance remboursable arrive : 75 k€. Le dossier de 40 pages pour le report fait, lui, 60 pages. »",
+    texte: "« Bonjour ! Comme prévu, voici {remboursementAide}. Le dossier de 40 pages pour un report fait, lui, 60 pages. »",
     g: { label: 'Demander un report', effet: (e) => bouger(e, { equipe: -5 }) },
     d: { label: 'Rembourser', effet: (e) => { e.tresorerie -= 75_000; } },
   }),
   suite({
     id: 'ratchet-reveil', qui: 'marcantoine', cond: (e) => e.drapeaux.ratchet,
     texte: "« Avec la crise, ta prochaine levée se fera sûrement plus bas que la nôtre. Je te rappelle amicalement notre clause de [[ratchet|ratchet total]] : on sera repositionnés au nouveau prix. C'est dans le contrat, tu l'as signé. »",
-    g: { label: 'Lui demander d’y renoncer', effet: (e, rng) => { if (rng() < 0.3) { e.drapeaux.ratchet = false; e.table = e.table.map((x) => (x.pref?.antiDilution === 'ratchet' ? { ...x, pref: { ...x.pref, antiDilution: 'moyenne' } } : x)); noter(e, { type: 'clause', titre: 'Ratchet abandonné', texte: 'Marc-Antoine passe à une moyenne pondérée, en échange d’un siège d’observateur.', terme: 'antidilution' }); } else bouger(e, { investisseurs: -5 }); } },
-    d: { label: 'Prendre note', effet: (e) => noter(e, { type: 'clause', titre: 'Le ratchet se rapproche', texte: 'Au prochain tour plus bas, Marc-Antoine recevra gratuitement des actions, payées par vous.', terme: 'ratchet', cachee: true }) },
+    g: { label: 'Lui demander d’y renoncer', effet: (e, rng) => { if (rng() < 0.3) { e.drapeaux.ratchet = false; e.table = e.table.map((x) => (x.pref?.antiDilution === 'ratchet' ? { ...x, pref: { ...x.pref, antiDilution: 'moyenne' } } : x)); noter(e, { type: 'clause', titre: 'Ratchet abandonné', texte: '{flatteur} passe à une moyenne pondérée, en échange d’un siège d’observateur.', terme: 'antidilution' }); } else bouger(e, { investisseurs: -5 }); } },
+    d: { label: 'Prendre note', effet: (e) => noter(e, { type: 'clause', titre: 'Le ratchet se rapproche', texte: 'Au prochain tour plus bas, {flatteur} recevra gratuitement des actions, payées par vous.', terme: 'ratchet', cachee: true }) },
   }),
 ];
 
@@ -234,17 +237,17 @@ export const LIENS = [
   ['crise', 2, 'ratchet-reveil', 1, 'Vous avez signé un ratchet total'],
   ['vp-sales', 'd', 'vp-sales-bilan', 6, 'Vous avez embauché la VP Sales'],
   ['burnout', 'd', 'malaise', 4, 'Vous avez décidé de tenir'],
-  ['pool-refresh', 'g', 'talents-partent', 3, 'Vous avez refusé de recharger le pool BSPCE'],
+  ['pool-refresh', 'g', 'talents-partent', 3, 'Vous avez refusé de recharger le pool de {stockOptions}'],
   ['secondaire', 'd', 'secondaire-equipe', 2, 'Vous avez vendu 10 % de vos actions'],
   ['secondaire', 'h', 'secondaire-equipe', 2, 'Vous avez vendu 5 % de vos actions'],
-  ['allemagne', 'd', 'berlin-bilan', 5, 'Vous avez ouvert Berlin'],
+  ['allemagne', 'd', 'berlin-bilan', 5, 'Vous avez ouvert {villeExpansion}'],
   ['usa', 'd', 'usa-flip', 2, 'Vous avez créé une holding au Delaware'],
-  ['cfo', 'd', 'hugues-espion', 4, 'Vous avez accepté Hugues comme CFO'],
+  ['cfo', 'd', 'hugues-espion', 4, 'Vous avez accepté {cfo} comme CFO'],
   ['distributeur', 'd', 'exclusivite-piege', 7, 'Vous avez signé l’exclusivité européenne'],
   ['venture-debt', 'd', 'covenant', 8, 'Vous avez signé la venture debt'],
   ['venture-debt', 'h', 'covenant', 8, 'Vous avez signé la venture debt'],
-  ['bpi', 'd', 'bpi-remboursement', 18, 'Vous avez pris l’aide Bpifrance'],
-  ['ines-part', 'h', 'mi-temps-ines', 6, 'Inès est passée à mi-temps'],
+  ['bpi', 'd', 'bpi-remboursement', 18, 'Vous avez pris l’aide {agence}'],
+  ['ines-part', 'h', 'mi-temps-ines', 6, '{cofondatrice} est passée à mi-temps'],
 ];
 
 // Branche les liens sur les cartes : l'effet d'origine est conservé, la suite est programmée en plus.
