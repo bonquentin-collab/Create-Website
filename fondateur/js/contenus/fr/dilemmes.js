@@ -9,6 +9,9 @@ const ken = (x) => (Math.abs(x) >= 1e6 ? `€${(x / 1e6).toLocaleString('en-GB',
 
 const k = (x) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M€` : `${Math.round(x / 1000).toLocaleString('fr-FR')} k€`);
 const pctTxt = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
+
+// L'associée parle si elle est là ; sinon, le CTO.
+const associe = (e) => (e.table.some((d) => d.id === 'ines' && d.actions > 0) && !e.drapeaux.inesPartie ? 'ines' : 'cto');
 const suite = (carte) => ({ force: true, unique: true, ...carte });
 const aInvestisseurs = (e) => e.table.some((d) => d.pref);
 const prixAction = (e) => e.derniere?.prix ?? 4e6 / total(e.table);
@@ -102,7 +105,7 @@ export const DILEMMES = [
 
   // ───────── Équipe ─────────
   {
-    id: 'theo-equity', qui: 'cto', unique: true, cond: (e) => e.mois >= 8,
+    id: 'theo-equity', qui: 'cto', unique: true, cond: (e) => e.mois >= 8 && !e.table.some((d) => d.id === 'theo'),
     texte: "« Je bosse comme un cofondateur depuis le début, pour un salaire de stagiaire. Je veux 5 % du capital, comme un associé. Sinon j'écoute les recruteurs qui m'appellent. »",
     g: { label: 'Refuser', effet: (e, rng) => { if (rng() < 0.6) { bouger(e, { produit: -22, equipe: -12 }); noter(e, { type: 'evenement', titre: '{cto} démissionne', texte: 'Le seul à connaître le code part chez un concurrent.' }); } else bouger(e, { equipe: -8 }); } },
     h: { label: '2 % en {stockOptions} avec vesting', effet: (e) => { emettreA(e, 'esop', '{pool}', 0.02, '{stockOptions} pour {cto} (2 %)', 'Des {stockOptions} sous vesting : {cto} les gagne s’il reste. Tout le monde est un peu dilué.'); bouger(e, { equipe: 4 }); } },
@@ -152,7 +155,7 @@ export const DILEMMES = [
 
   // ───────── Produit, clients, risques ─────────
   {
-    id: 'pivot-b2b', qui: 'ines', unique: true, cond: (e) => e.mois >= 10 && e.mois <= 40,
+    id: 'pivot-b2b', qui: associe, unique: true, cond: (e) => e.mois >= 10 && e.mois <= 40,
     texte: "« Nos utilisateurs nous adorent mais ne paient pas assez. Les entreprises, elles, paieraient dix fois plus. On pivote vers le B2B ? Ça veut dire tout refaire pendant six mois. »",
     g: { label: 'Rester grand public', effet: (e) => bouger(e, { produit: 3 }) },
     d: { label: 'Pivoter vers les entreprises', effet: (e) => { e.mrr *= 0.6; e.croissanceBonus += 0.02; bouger(e, { produit: -10, equipe: -6 }); programmer(e, 'pivot-bilan', 6, 'Vous avez pivoté vers les entreprises'); } },
@@ -278,7 +281,7 @@ export const SUITES_DILEMMES = [
     d: { label: 'Rester et travailler avec lui', effet: (e) => { e.mrr *= 1.1; bouger(e, { equipe: -6, investisseurs: 8 }); } },
   }),
   suite({
-    id: 'julien-suite', qui: 'ines',
+    id: 'julien-suite', qui: associe,
     texte: "« Deux développeurs seniors ont démissionné : ils disent qu'ils en ont assez de refaire le travail de {ami}. Et {ami}, lui, demande une augmentation. »",
     g: { label: 'Le garder encore', effet: (e) => bouger(e, { equipe: -15, produit: -8 }) },
     d: { label: 'S’en séparer, enfin', effet: (e) => bouger(e, { equipe: 4 }) },
@@ -302,7 +305,7 @@ export const SUITES_DILEMMES = [
     d: { label: 'Leur souhaiter bonne chance', effet: (e) => { e.croissanceBonus -= 0.02; bouger(e, { produit: -8 }); } },
   }),
   suite({
-    id: 'pivot-bilan', qui: 'ines',
+    id: 'pivot-bilan', qui: associe,
     texte: (e) => (e.jauges.produit > 45
       ? "« Le pivot marche : les entreprises signent et paient. On a perdu nos fans, mais on a trouvé des clients. »"
       : "« Le pivot patine : les entreprises veulent des fonctionnalités qu'on n'a pas, et nos anciens utilisateurs sont partis. »"),
@@ -346,7 +349,7 @@ export const SUITES_DILEMMES = [
     d: { label: 'Se différencier', effet: (e) => { e.mrr *= 0.85; bouger(e, { produit: 8 }); } },
   }),
   suite({
-    id: 'integration', qui: 'ines',
+    id: 'integration', qui: associe,
     texte: "« Les deux équipes ne se supportent pas : deux façons de coder, deux cultures, deux machines à café. Leurs meilleurs développeurs veulent partir. »",
     g: { label: 'Imposer notre façon de faire', effet: (e) => { e.mrr *= 0.9; bouger(e, { equipe: -10 }); } },
     d: { label: 'Un séminaire et des primes d’intégration', effet: (e) => { e.tresorerie -= 60_000; bouger(e, { equipe: 6, produit: 4 }); } },

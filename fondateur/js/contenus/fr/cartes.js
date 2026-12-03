@@ -382,6 +382,11 @@ export const ROLES = {
   corporate: { nom: '{corpo}', role: "directrice de l'innovation chez Hexaflow" },
   croissance: { nom: '{croissance}', role: 'associé chez Altitude Growth' },
   marche: { nom: 'Le marché', role: 'imprévisible, comme toujours' },
+  colonel: { nom: '{colonel}', role: 'acheteur pour {agenceDefense}' },
+  professeure: { nom: '{professeure}', role: 'votre directrice scientifique' },
+  comptable: { nom: '{comptable}', role: 'votre expert-comptable, sceptique par principe' },
+  drh: { nom: '{drh}', role: 'votre DRH, arrivée avec la Série A' },
+  dormant: { nom: '{dormant}', role: 'ancien associé, parti mais toujours au capital' },
 };
 
 export { partVous, part };

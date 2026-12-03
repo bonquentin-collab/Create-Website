@@ -11,4 +11,9 @@ export const ROLES_EN = {
   corporate: { nom: '{corpo}', role: 'head of innovation at Hexaflow' },
   croissance: { nom: '{croissance}', role: 'partner at Altitude Growth' },
   marche: { nom: 'The market', role: 'unpredictable, as always' },
+  colonel: { nom: '{colonel}', role: 'buyer for {agenceDefense}' },
+  professeure: { nom: '{professeure}', role: 'your chief scientist' },
+  comptable: { nom: '{comptable}', role: 'your accountant, sceptical on principle' },
+  drh: { nom: '{drh}', role: 'your HR director, hired with the Series A' },
+  dormant: { nom: '{dormant}', role: 'former partner, gone but still on the cap table' },
 };

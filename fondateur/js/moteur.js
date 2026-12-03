@@ -24,10 +24,15 @@ export function valoMarche(e, etapeCible = Math.min(4, e.etape + 1)) {
   const repere = REPERE[etapeCible];
   const qualite = 0.55 + (e.jauges.produit / 100) * 0.4 + (e.jauges.equipe / 100) * 0.2 + (e.jauges.investisseurs / 100) * 0.15;
   // Moitié repère de l'étape, moitié traction réelle : une boîte sans revenus ne vaut pas zéro en Seed.
-  let v = (0.5 * repere + 0.5 * traction) * qualite * e.marche;
+  // En deeptech et en défense, la technologie pèse plus que les revenus.
+  const poidsTech = { saas: 0.5, deeptech: 0.75, defense: 0.65 }[e.secteur] ?? 0.5;
+  let v = (poidsTech * repere + (1 - poidsTech) * traction) * qualite * e.marche;
+  if (e.drapeaux.prototype) v *= 1.2;
   if (e.drapeaux.capitalMort) v *= 0.75;
   if (e.drapeaux.ia) v *= 1.15;
   if (e.drapeaux.us) v *= 1.25;
+  if (e.drapeaux.confianceBrisee) v *= 0.7;
+  if (e.drapeaux.habilitation && e.secteur === 'defense') v *= 1.1;
   const [min, max] = FOURCHETTE[etapeCible];
   return clamp(v, min * Math.min(1, e.marche), max);
 }
@@ -93,7 +98,8 @@ export function genererOffres(e, cadre, rng) {
 }
 
 export function doitLever(e) {
-  if (e.levee || e.fin || e.etape >= 4 || e.mois < 6) return false;
+  if (e.levee || e.fin || e.etape >= 4) return false;
+  if (e.mois < 6 && !(e.mois >= 3 && runway(e) < 4)) return false;
   // Pas de nouvelle levée moins de 9 mois après la précédente, sauf urgence.
   if (e.etape > 0 && e.mois - e.moisDerniereLevee < 9 && runway(e) >= 3) return false;
   if (e.mois - (e.drapeaux.moisEchecLevee ?? -99) < 6) return false;
@@ -165,7 +171,8 @@ export function signerOffre(e, o) {
   e.levee = null;
   bouger(e, { investisseurs: 15, equipe: 5 });
   // Le business plan promis aux investisseurs : on recrute.
-  e.burn *= 1.3;
+  // Le plan promis aux fonds : on recrute jusqu'à viser ~20 mois de trésorerie. Les dépenses montent en quelques mois.
+  e.burnCible = Math.max(e.burn * 1.3, e.mrr + e.tresorerie / 20);
   e.croissanceBonus += 0.03;
   ajouterFile(e, { special: 'bilanLevee', calcul }, true);
   // Ce que la levée déclenche dans les mois qui suivent.
@@ -267,13 +274,21 @@ export function passerMois(e) {
   e.mois += 1;
   // Croissance mensuelle : portée par le produit et l'équipe, freinée par la taille (plus dur de doubler à 1 M€ de MRR).
   const elan = 0.015 + (e.jauges.produit / 100) * 0.11 + (e.jauges.equipe / 100) * 0.04 + e.croissanceBonus;
-  const croissance = clamp(elan * (0.7 + 0.3 * e.marche) / (1 + e.mrr / 250_000), -0.12, 0.25);
+  // Le secteur règle le rythme : la deeptech vend peu avant son prototype, la défense vend par gros contrats lents.
+  const rythme = e.secteur === 'deeptech' ? (e.drapeaux.prototype ? 0.85 : 0.3) : e.secteur === 'defense' ? 0.6 : 1;
+  const croissance = clamp(elan * rythme * (0.7 + 0.3 * e.marche) / (1 + e.mrr / 250_000), -0.12, 0.25);
   e.mrr = Math.max(0, e.mrr * (1 + croissance));
+  if (e.mrr < 500 && e.drapeaux.prototype) e.mrr = 2_000; // premières ventes après le prototype
   const mensualite = e.dette?.mensualite ?? 0;
   e.tresorerie += e.mrr - e.burn - mensualite;
   if (e.dette) { e.dette.restant -= 1; if (e.dette.restant <= 0) e.dette = null; }
   // Une startup embauche à mesure qu'elle grandit : les dépenses suivent le chiffre d'affaires.
   e.burn += Math.max(0, e.mrr * 1.3 + 15_000 - e.burn) * 0.08;
+  // Recrutements du plan de levée : le burn rejoint sa cible en quatre à cinq mois.
+  if (e.burnCible) {
+    e.burn += (e.burnCible - e.burn) * 0.3;
+    if (Math.abs(e.burnCible - e.burn) < e.burnCible * 0.03) e.burnCible = null;
+  }
   // Usure de fond : la concurrence rattrape le produit, l'équipe se fatigue, la confiance s'érode.
   e.jauges.produit = clamp(e.jauges.produit - 0.5);
   e.jauges.equipe = clamp(e.jauges.equipe - 0.4 + (48 - e.jauges.equipe) * 0.03);
@@ -319,6 +334,10 @@ export function piocher(e, contenus, rng) {
     e.vus.acquihire = true;
     ajouterFile(e, { special: 'sortie', sortie: genererSortie(e, cadrePays(e.pays), rng, { acquihire: true }) });
   }
+  if (!e.file.length && !e.levee && e.drapeaux.chercheAcheteur && rng() < 0.3) {
+    e.drapeaux.chercheAcheteur = false;
+    ajouterFile(e, { special: 'sortie', sortie: genererSortie(e, cadrePays(e.pays), rng) });
+  }
   if (!e.file.length && !e.levee && e.mois >= 24 && (e.etape >= 2 || e.mois >= 40) && rng() < 0.045) {
     ajouterFile(e, { special: 'sortie', sortie: genererSortie(e, cadrePays(e.pays), rng) });
   }
@@ -358,7 +377,10 @@ export const options = (carte) => carte.options ?? (carte.info ? [carte.d] : car
 // Applique un choix (index de l'option) puis fait passer un mois (sauf pour les cartes d'information).
 export function jouer(e, carte, index, rng) {
   if (carte.id) e.vus[carte.id] = e.mois;
+  const burnAvant = e.burn;
   options(carte)[index]?.effet?.(e, rng);
+  // Pendant la montée en charge d'après levée, une décision sur les coûts déplace aussi la cible.
+  if (e.burnCible && e.burn !== burnAvant) e.burnCible = Math.max(0, e.burnCible * (e.burn / Math.max(1, burnAvant)));
   if (!e.fin && !carte.sansTemps) passerMois(e);
   verifierFin(e);
   return e;

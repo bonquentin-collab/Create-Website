@@ -1,5 +1,5 @@
 // Interface du jeu : accueil (langue et pays), situation, cartes de choix, table des offres, fenêtres pédagogiques.
-import { nouvellePartie, partVous, runway, jauges, feve } from './etat.js';
+import { nouvellePartie, tirerDepart, SECTEURS, partVous, runway, jauges, feve } from './etat.js';
 import { piocher, jouer, apercu, decrypter, options, agirLevee, composerTour, SEUIL_SUIVEUR } from './moteur.js';
 import { cascade } from './captable.js';
 import { contenusPour, lignesTermSheet, accroche, issueNego, semaines, nomEtape, texteJournal } from './contenus/index.js';
@@ -22,6 +22,8 @@ let langue = stock.lire('dilution-langue') ?? ((navigator.language || 'fr').star
 let pays = stock.lire('dilution-pays') ?? 'fr';
 if (!LANGUES[langue]) langue = 'fr';
 if (!CADRES[pays]) pays = 'fr';
+let secteurChoisi = stock.lire('dilution-secteur') ?? 'hasard';
+if (secteurChoisi !== 'hasard' && !SECTEURS.includes(secteurChoisi)) secteurChoisi = 'hasard';
 
 let e = null;
 let carte;
@@ -76,6 +78,8 @@ function ouvrirAccueil() {
     <h3>${t.langue}</h3><div class="reglages">${boutonsLangue}</div>
     <h3>${t.pays}</h3><div class="reglages grille-pays">${boutonsPays}</div>
     <p class="note">${t.paysNote}</p>
+    <h3>${t.secteur}</h3><div class="reglages">${['hasard', ...SECTEURS].map((k) => `<button type="button" class="choix-reglage" data-secteur="${k}" aria-pressed="${k === secteurChoisi}">${t.secteurs[k]}</button>`).join('')}</div>
+    <p class="note">${t.secteurNote}</p>
     <p class="actions"><button class="bouton-plein" type="button" data-action="commencer">${t.commencer}</button></p>
   </div>`, { large: true });
 }
@@ -85,9 +89,11 @@ function ouvrirAccueil() {
 function demarrer() {
   stock.ecrire('dilution-langue', langue);
   stock.ecrire('dilution-pays', pays);
+  stock.ecrire('dilution-secteur', secteurChoisi);
   appliquerLangue();
-  e = nouvellePartie({ langue, pays });
-  contenus.debut(e);
+  const tirage = tirerDepart(Math.random, secteurChoisi === 'hasard' ? null : secteurChoisi);
+  e = nouvellePartie({ langue, pays, ...tirage });
+  contenus.debut(e, Math.random);
   construireJauges();
   suivante();
 }
@@ -578,11 +584,12 @@ function afficherFin() {
 // ───────── Délégation des clics et du clavier ─────────
 
 document.addEventListener('click', (ev) => {
-  const c = ev.target.closest('[data-terme],[data-action],[data-onglet],[data-journal],[data-fermer],[data-choix],[data-offre],[data-negocier],[data-decrypter],[data-decrypter-tour],[data-signer],[data-refuser],[data-ecarter],[data-langue],[data-pays]');
+  const c = ev.target.closest('[data-terme],[data-action],[data-onglet],[data-journal],[data-fermer],[data-choix],[data-offre],[data-negocier],[data-decrypter],[data-decrypter-tour],[data-signer],[data-refuser],[data-ecarter],[data-langue],[data-pays],[data-secteur]');
   if (!c) return;
   const ds = c.dataset;
   if (ds.langue) { langue = ds.langue; ouvrirAccueil(); }
   else if (ds.pays) { pays = ds.pays; ouvrirAccueil(); }
+  else if (ds.secteur) { secteurChoisi = ds.secteur; ouvrirAccueil(); }
   else if (ds.action === 'commencer') { $('fenetre').close(); demarrer(); }
   else if (!e) return;
   else if (ds.fermer !== undefined) $('fenetre').close();
@@ -659,5 +666,5 @@ ouvrirAccueil();
 // Accès pour les tests de bout en bout.
 window.__dilution = {
   etat: () => e, carte: () => carte, choisir, actionLevee, selection: () => selection,
-  commencer: (l = langue, p = pays) => { langue = l; pays = p; if ($('fenetre').open) $('fenetre').close(); if (!e || e.langue !== l || e.pays !== p) demarrer(); },
+  commencer: (l = langue, p = pays, s = secteurChoisi) => { langue = l; pays = p; secteurChoisi = s; if ($('fenetre').open) $('fenetre').close(); if (!e || e.langue !== l || e.pays !== p) demarrer(); },
 };

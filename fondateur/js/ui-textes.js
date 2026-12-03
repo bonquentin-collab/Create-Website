@@ -90,6 +90,9 @@ export const UI = {
     accueilSous: 'Vous fondez une start-up. Vous levez des fonds, vous signez des term sheets… et vous découvrez à la vente ce que vous touchez vraiment.',
     langue: 'Langue', pays: 'Pays de votre start-up',
     paysNote: "Le pays change le vocabulaire (instruments, organismes, forme de société), les noms des personnages et quelques règles locales, comme le passage chez le notaire.",
+    secteur: 'Secteur',
+    secteurs: { hasard: 'Au hasard', saas: 'Logiciel (SaaS)', deeptech: 'Deeptech', defense: 'Défense' },
+    secteurNote: 'L’équipe fondatrice et la situation de départ sont tirées au hasard à chaque partie.',
     commencer: 'Commencer la partie',
   },
   en: {
@@ -180,6 +183,9 @@ export const UI = {
     accueilSous: 'You start a company. You raise money, you sign term sheets… and at the exit you find out what you really get.',
     langue: 'Language', pays: "Your start-up's country",
     paysNote: 'The country changes the vocabulary (instruments, agencies, company form), the characters\' names and a few local rules, such as the visit to the notary.',
+    secteur: 'Sector',
+    secteurs: { hasard: 'Random', saas: 'Software (SaaS)', deeptech: 'Deeptech', defense: 'Defence' },
+    secteurNote: 'The founding team and starting situation are drawn at random every game.',
     commencer: 'Start the game',
   },
 };

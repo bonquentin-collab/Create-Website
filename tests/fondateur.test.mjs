@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { creerTable, lever, cascade, part, total, preferencesTotales } from '../fondateur/js/captable.js';
-import { nouvellePartie, partVous } from '../fondateur/js/etat.js';
+import { nouvellePartie, partVous, tirerDepart } from '../fondateur/js/etat.js';
 import { piocher, jouer, decrypter, options, agirLevee, composerTour, genererOffres, valoMarche } from '../fondateur/js/moteur.js';
 import { contenusPour, texteJournal, lignesTermSheet } from '../fondateur/js/contenus/index.js';
 import { cadre, CADRES } from '../fondateur/js/cadres/index.js';
@@ -113,7 +113,7 @@ test('le lexique couvre tous les termes cités dans les cartes', () => {
   const ids = new Set(LEXIQUE.map((t) => t.id));
   const e = nouvellePartie();
   for (const c of contenus.cartes) {
-    const texte = typeof c.texte === 'function' ? '' : c.texte;
+    const texte = typeof c.texte === 'function' ? '' : typeof c.texte === 'object' ? `${c.texte.fr} ${c.texte.en}` : c.texte;
     for (const [, id] of texte.matchAll(/\[\[([a-z]+)\|/g)) assert.ok(ids.has(id), `${c.id} cite ${id}`);
   }
   assert.ok(e);
@@ -123,8 +123,8 @@ test('300 parties jouées au hasard : aucune erreur, chaque partie se termine', 
   for (let i = 0; i < 300; i++) {
     let s = 1000 + i;
     const rng = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    const e = nouvellePartie();
-    contenus.debut(e);
+    const e = nouvellePartie(tirerDepart(rng));
+    contenus.debut(e, rng);
     let coups = 0;
     while (!e.fin && coups < 800) {
       const c = piocher(e, contenus, rng);
@@ -192,6 +192,7 @@ test('conséquences : chaque lien pointe vers une carte, une option et une suite
 test('conséquences : un choix programme sa suite, qui revient avec le rappel du choix', () => {
   const e = nouvellePartie();
   e.file = [];
+  e.tresorerie = 1_000_000; // pas de levée qui viendrait s'intercaler
   const pub = contenus.cartes.find((c) => c.id === 'pub');
   jouer(e, pub, 2, () => 0.5);
   assert.equal(e.suites[0].id, 'cac-explose');
@@ -208,13 +209,25 @@ test('conséquences : un choix programme sa suite, qui revient avec le rappel du
 test('cohérence : toute carte programmée par programmer(…) existe, et toute suite a un rappel', async () => {
   const { readFileSync } = await import('node:fs');
   const ids = new Set(contenus.cartes.map((c) => c.id));
-  for (const f of ['fr/cartes', 'fr/suites', 'fr/dilemmes', 'index']) {
+  for (const f of ['fr/cartes', 'fr/suites', 'fr/dilemmes']) {
     const src = readFileSync(new URL(`../fondateur/js/contenus/${f}.js`, import.meta.url), 'utf8');
     for (const [, id, cause] of src.matchAll(/programmer\((?:e|et), '([a-z0-9-]+)', \d+(?:, '([^']*)')?/g)) {
       assert.ok(ids.has(id), `${f}.js programme « ${id} », qui n'existe pas`);
       assert.ok(cause, `${f}.js programme « ${id} » sans rappel du choix d'origine`);
     }
   }
+  // Cartes bilingues : ensuite(e, 'id', délai, [rappel fr, rappel en]).
+  const { readdirSync } = await import('node:fs');
+  const dossier = new URL('../fondateur/js/contenus/cartes/', import.meta.url);
+  for (const f of readdirSync(dossier)) {
+    const src = readFileSync(new URL(f, dossier), 'utf8');
+    for (const [, id] of src.matchAll(/ensuite\(e, '([a-z0-9-]+)', \d+, \[/g)) assert.ok(ids.has(id), `${f} programme « ${id} », qui n'existe pas`);
+    assert.ok(!/ensuite\(e, '[a-z0-9-]+', \d+\)/.test(src), `${f} : une suite sans rappel`);
+  }
+  // Le début de partie programme des ouvertures qui existent.
+  const index = readFileSync(new URL('../fondateur/js/contenus/index.js', import.meta.url), 'utf8');
+  for (const [, id] of index.matchAll(/'((?:[a-z]+-)+[a-z]+)'/g)) if (/^(ouverture|pacte|vesting|egalite|dormant|agence|spinoff|famille|exgroupe|subvention|garage|bsa|angels|pret|accelerateur|concours|client|premier)-/.test(id)) assert.ok(ids.has(id), `index.js : ouverture « ${id} » inconnue`);
+  for (const s of ['saas', 'deeptech', 'defense']) assert.ok(ids.has(`ouverture-${s}`));
   const src = readFileSync(new URL('../fondateur/js/moteur.js', import.meta.url), 'utf8');
   for (const [, id] of src.matchAll(/programmer\(e, '([a-z0-9-]+)'/g)) assert.ok(ids.has(id), `moteur.js programme « ${id} »`);
 });
@@ -226,8 +239,8 @@ function textesDUnePartie(langue, pays, graine) {
   const c = contenusPour(langue);
   let s = graine;
   const rng = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const e = nouvellePartie({ langue, pays });
-  c.debut(e);
+  const e = nouvellePartie({ langue, pays, ...tirerDepart(rng) });
+  c.debut(e, rng);
   const textes = [];
   let n = 0;
   while (!e.fin && n < 600) {
@@ -289,6 +302,12 @@ test('chaque carte a sa version anglaise, avec autant de choix', async () => {
   const fr = contenusPour('fr').cartes;
   const { CARTES_EN } = await import('../fondateur/js/contenus/en/cartes.js');
   for (const c of fr) {
+    // Les nouvelles cartes portent leurs deux langues ; les anciennes passent par CARTES_EN.
+    const bilingue = !CARTES_EN[c.id] && (typeof c.texte === 'function' || (typeof c.texte === 'object' && c.texte.en));
+    if (bilingue) {
+      for (const o of options(c)) assert.ok(typeof o.label === 'function' || o.label?.en, `carte ${c.id} : choix sans anglais`);
+      continue;
+    }
     assert.ok(CARTES_EN[c.id], `carte ${c.id} sans anglais`);
     assert.equal(CARTES_EN[c.id].options.length, options(c).length, `carte ${c.id} : nombre de choix`);
   }

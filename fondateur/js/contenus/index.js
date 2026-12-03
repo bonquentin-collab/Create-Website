@@ -15,6 +15,11 @@ import { bouger, noter, voixDuBoard, programmer } from '../etat.js';
 import { preferencesTotales } from '../captable.js';
 import { cadre } from '../cadres/index.js';
 import { L, loc } from '../i18n.js';
+import { OUVERTURES } from './cartes/ouvertures.js';
+import { SAAS } from './cartes/saas.js';
+import { DEEPTECH } from './cartes/deeptech.js';
+import { DEFENSE } from './cartes/defense.js';
+import { THEMES } from './cartes/index.js';
 
 const T = (e, fr, en) => (e.langue === 'en' ? en : fr);
 
@@ -32,7 +37,13 @@ const NOTAIRE = {
   },
 };
 
-const BASE = [...brancherSuites(CARTES, LIENS_DILEMMES), ...DILEMMES, ...SUITES_DILEMMES, NOTAIRE];
+// Une carte où parle {cofondatrice} n'a de sens que si elle est là.
+const avecInes = (c) => (c.qui !== 'ines' ? c : {
+  ...c, cond: (e) => e.table.some((d) => d.id === 'ines' && d.actions > 0) && !e.drapeaux.inesPartie && (!c.cond || c.cond(e)),
+});
+
+const BASE = [...brancherSuites(CARTES, LIENS_DILEMMES), ...DILEMMES, ...SUITES_DILEMMES, NOTAIRE,
+  ...OUVERTURES, ...SAAS, ...DEEPTECH, ...DEFENSE, ...THEMES].map(avecInes);
 
 // Remplace les textes d'une carte par leur version anglaise, en gardant ses effets.
 function traduireCarte(c) {
@@ -142,6 +153,7 @@ function carteSortie(c, e) {
 function special(c, e) {
   const F = formats(e.langue);
   switch (c.special) {
+    case 'depart': return carteDepart(e);
     case 'levee': {
       if (!e.levee) return null;
       const r = F.mois(runway(e));
@@ -233,6 +245,65 @@ function fin(e, f) {
   return e.langue === 'en' ? { titre: t[2], texte: t[3] } : { titre: t[0], texte: t[1] };
 }
 
+// Le début de partie : la carte qui présente votre situation, puis quelques ouvertures tirées au hasard,
+// à des mois différents. Aucune n'est obligatoire : chaque partie commence autrement.
+const SITUATION_OUVERTURE = { dormant: 'dormant-rachat', agence: 'agence-parts' };
+const DEPART_OUVERTURE = { spinoff: 'spinoff-licence', lovemoney: 'famille-avis', exgroupe: 'exgroupe-ip', subvention: 'subvention-conditions', garage: 'garage-nuit' };
+const FINANCEMENTS = ['bsa-air', 'angels-actions', 'pret-honneur', 'accelerateur', 'concours-innovation', 'client-avance'];
+
+function debut(e, rng = Math.random) {
+  const tirer = (liste) => liste[Math.floor(rng() * liste.length)];
+  const mois = (a, b) => a + Math.floor(rng() * (b - a + 1));
+  e.file.push({ special: 'depart' });
+  programmer(e, `ouverture-${e.secteur}`, mois(0, 2));
+  const associes = e.table.some((d) => d.id === 'ines');
+  if (associes && rng() < 0.85) programmer(e, tirer(['pacte-vesting', 'pacte-vesting', 'vesting-avocat']), mois(1, 3));
+  if (associes && e.equipe === 'duo' && rng() < 0.35) programmer(e, 'egalite-parts', mois(4, 9));
+  if (SITUATION_OUVERTURE[e.equipe]) programmer(e, SITUATION_OUVERTURE[e.equipe], mois(1, 4));
+  if (DEPART_OUVERTURE[e.depart]) programmer(e, DEPART_OUVERTURE[e.depart], mois(2, 6));
+  const financements = FINANCEMENTS.filter((id) => !(id === 'client-avance' && e.secteur === 'deeptech'));
+  const premier = tirer(financements);
+  programmer(e, premier, mois(2, 6));
+  if (rng() < 0.4) programmer(e, tirer(financements.filter((id) => id !== premier)), mois(7, 12));
+  if (rng() < 0.5) programmer(e, 'premier-salarie', mois(3, 8));
+}
+
+const TEXTES_DEPART = {
+  secteur: {
+    saas: ['un logiciel vendu par abonnement (SaaS)', 'a subscription software product (SaaS)'],
+    deeptech: ['une technologie de rupture issue de la recherche (deeptech)', 'a breakthrough technology from research (deeptech)'],
+    defense: ['une technologie pour la défense', 'a defence technology'],
+  },
+  equipe: {
+    duo: ['Vous êtes deux fondateurs, avec {cofondatrice}.', 'You are two founders, with {cofondatrice}.'],
+    solo: ['Vous êtes seul fondateur. Seul au capital, seul aux nuits blanches.', 'You are the sole founder. Alone on the cap table, alone with the sleepless nights.'],
+    trio: ['Vous êtes trois fondateurs, avec {cofondatrice} et {cto}.', 'There are three founders: you, {cofondatrice} and {cto}.'],
+    dormant: ['Vous êtes deux à travailler, avec {cofondatrice}. {dormant}, parti au bout de trois mois, a gardé ses parts.', 'Two of you do the work, you and {cofondatrice}. {dormant}, who left after three months, kept his shares.'],
+    agence: ['Vous êtes seul fondateur. L’agence CodeFactory a codé la première version contre des parts.', 'You are the sole founder. The agency CodeFactory built the first version in exchange for equity.'],
+  },
+  depart: {
+    garage: ['Vous démarrez avec vos économies, dans une pièce sans fenêtre.', 'You start with your savings, in a windowless room.'],
+    pilote: ['Un premier client pilote paie déjà un peu.', 'A first pilot customer is already paying a little.'],
+    subvention: ['Une subvention d’innovation vous donne de l’avance. Avec des conditions.', 'An innovation grant gives you a head start. With conditions.'],
+    spinoff: ['Votre technologie vient d’un laboratoire public, qui garde 8 % du capital.', 'Your technology comes from a public lab, which keeps 8% of the equity.'],
+    exgroupe: ['Vous avez quitté un grand groupe avec une idée. Et peut-être un peu plus qu’une idée.', 'You left a large group with an idea. And maybe a bit more than an idea.'],
+    lovemoney: ['Votre famille a mis 100 000 € contre 6 % du capital. Elle viendra à Noël.', 'Your family put in €100,000 for 6% of the equity. They will come for Christmas.'],
+  },
+};
+
+function carteDepart(e) {
+  const F = formats(e.langue);
+  const i = e.langue === 'en' ? 1 : 0;
+  const s = TEXTES_DEPART;
+  const debutTexte = [`Vous lancez ${s.secteur[e.secteur][0]}.`, `You are launching ${s.secteur[e.secteur][1]}.`][i];
+  const chiffres = [`Trésorerie : ${F.euros(e.tresorerie)}. Dépenses : ${F.euros(e.burn)} par mois. Revenus : ${F.euros(e.mrr)} par mois.`,
+    `Cash: ${F.euros(e.tresorerie)}. Spending: ${F.euros(e.burn)} a month. Revenue: ${F.euros(e.mrr)} a month.`][i];
+  const T0 = e.table.reduce((x, d) => x + d.actions, 0);
+  const capital = e.table.map((d) => `${d.id === 'vous' ? ['vous', 'you'][i] : loc(e, d.nom).replace(/,.*| \(.*/, '').replace(/^(Votre|Your) /, (m) => m.toLowerCase())} ${F.pct(d.actions / T0)}`).join(', ');
+  const texte = `${debutTexte} ${s.equipe[e.equipe][i]} ${s.depart[e.depart][i]} ${['Au capital', 'Cap table'][i]} : ${capital}. ${chiffres}`.replace(' : ', i ? ': ' : ' : ');
+  return info('marche', texte, T(e, 'C’est parti', 'Let’s go'), { id: 'depart' });
+}
+
 // Les contenus pour une langue donnée.
 export function contenusPour(langue = 'fr') {
   return {
@@ -240,7 +311,7 @@ export function contenusPour(langue = 'fr') {
     cartes: CARTES_PAR_LANGUE[langue] ?? BASE,
     roles: langue === 'en' ? ROLES_EN : ROLES,
     lexique: langue === 'en' ? LEXIQUE_EN : LEXIQUE,
-    debut(e) { e.file.push({ id: 'pacte-vesting' }, { id: 'bsa-air' }); },
+    debut,
     special,
     fin,
   };
