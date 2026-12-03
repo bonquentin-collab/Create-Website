@@ -172,7 +172,7 @@ export function signerOffre(e, o) {
   bouger(e, { investisseurs: 15, equipe: 5 });
   // Le business plan promis aux investisseurs : on recrute.
   // Le plan promis aux fonds : on recrute jusqu'à viser ~20 mois de trésorerie. Les dépenses montent en quelques mois.
-  e.burnCible = Math.max(e.burn * 1.3, e.mrr + e.tresorerie / 20);
+  e.burnCible = Math.max(e.burn * 1.35, e.mrr + e.tresorerie / 18);
   e.croissanceBonus += 0.03;
   ajouterFile(e, { special: 'bilanLevee', calcul }, true);
   // Ce que la levée déclenche dans les mois qui suivent.
@@ -290,7 +290,7 @@ export function passerMois(e) {
     if (Math.abs(e.burnCible - e.burn) < e.burnCible * 0.03) e.burnCible = null;
   }
   // Usure de fond : la concurrence rattrape le produit, l'équipe se fatigue, la confiance s'érode.
-  e.jauges.produit = clamp(e.jauges.produit - 0.5);
+  e.jauges.produit = clamp(e.jauges.produit - (e.secteur === 'deeptech' ? 0.3 : 0.5)); // en deeptech, l'avance technique s'use moins vite
   e.jauges.equipe = clamp(e.jauges.equipe - 0.4 + (48 - e.jauges.equipe) * 0.03);
   e.jauges.investisseurs = clamp(e.jauges.investisseurs - 0.3 + (48 - e.jauges.investisseurs) * 0.03);
   e.croissanceBonus *= 0.85;

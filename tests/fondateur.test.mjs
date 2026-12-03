@@ -192,7 +192,7 @@ test('conséquences : chaque lien pointe vers une carte, une option et une suite
 test('conséquences : un choix programme sa suite, qui revient avec le rappel du choix', () => {
   const e = nouvellePartie();
   e.file = [];
-  e.tresorerie = 1_000_000; // pas de levée qui viendrait s'intercaler
+  e.tresorerie = 400_000; // pas de levée qui viendrait s'intercaler
   const pub = contenus.cartes.find((c) => c.id === 'pub');
   jouer(e, pub, 2, () => 0.5);
   assert.equal(e.suites[0].id, 'cac-explose');

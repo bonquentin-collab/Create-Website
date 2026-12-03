@@ -82,8 +82,9 @@ export function nouvellePartie({ langue = 'fr', pays = 'fr', secteur = 'saas', e
 
 export const partVous = (e) => part(e.table, 'vous');
 
+// Après une levée, on compte au rythme de dépenses prévu (les recrutements arrivent), pas à celui d'avant.
 export function runway(e) {
-  const net = e.burn + (e.dette?.mensualite ?? 0) - e.mrr;
+  const net = Math.max(e.burn, e.burnCible ?? 0) + (e.dette?.mensualite ?? 0) - e.mrr;
   return net > 0 ? Math.max(0, e.tresorerie) / net : 99;
 }
 

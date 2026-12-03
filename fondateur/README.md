@@ -13,6 +13,20 @@ En ligne : https://bonquentin-collab.github.io/Create-Website/fondateur/
 
 ## Ce que le joueur voit
 
+- **Un début différent à chaque partie** : le joueur choisit un secteur (logiciel SaaS, deeptech, défense) ou le
+  laisse au hasard. L'équipe fondatrice (seul, à deux, à trois, avec un associé parti qui garde ses parts, avec une
+  agence payée en actions) et la situation de départ (garage, client pilote, subvention, spin-off de laboratoire,
+  ex-salarié d'un grand groupe, love money) sont tirées au hasard. Quelques ouvertures sont ensuite programmées à
+  des mois différents : une variante du pacte (vesting, avocat, partage à 50/50), un premier financement parmi six
+  (convertible, angels en actions, prêt d'honneur, accélérateur, concours, client qui paie d'avance), et ce qu'implique
+  la situation de départ.
+- **Les secteurs** changent le rythme : en deeptech, peu de revenus avant le prototype mais une valorisation tirée par
+  la technologie ; en défense, des habilitations, des cycles d'achat publics et le contrôle des investisseurs étrangers.
+  Chacun a ses propres cartes (`js/contenus/cartes/saas.js`, `deeptech.js`, `defense.js`).
+- **Les thèmes communs** (`js/contenus/cartes/`) : fiscalité, ressources humaines, juridique, affaires courantes,
+  chocs violents où aucune option n'est bonne, et des cartes de vie sans grand enjeu pour respirer.
+- **Les dépenses après une levée** montent progressivement vers le rythme prévu (recrutements) : le runway affiché
+  compte à ce rythme-là, environ dix-huit mois au closing.
 - **Les levées** : toutes les offres arrivent ensemble sur une table (fonds « propre », fonds flatteur, corporate,
   club d'angels, fonds de croissance), avec des valorisations proches du marché français (Seed de 2 à 9 M€ de
   pré-money, Série A de 8 à 40 M€…). On choisit un **chef de file**, qui fixe la valorisation et les conditions, et
@@ -76,13 +90,17 @@ clins d'œil (le cousin « chez EDF avec ses RTT » devient « chez Siemens, ave
 | `js/cadres/` | un fichier par pays : vocabulaire en français et en anglais, personnages, notaire |
 | `js/contenus/fr/` | logique et textes français des cartes, dilemmes (`dilemmes.js`), conséquences (`suites.js`), lexique |
 | `js/contenus/en/` | textes anglais : cartes (par identifiant), journal, lexique, personnages |
-| `js/contenus/index.js` | assemble les contenus dans la langue choisie ; cartes générées (levées, ventes) et fins |
+| `js/contenus/aides.js` | outils pour écrire une carte bilingue en quelques lignes (`carte`, `suite`, `ensuite`, `donner`…) |
+| `js/contenus/cartes/` | cartes bilingues par thème : ouvertures, secteurs, fiscalité, RH, juridique, vie, chocs, affaires |
+| `js/contenus/index.js` | assemble les contenus dans la langue choisie ; début de partie, cartes générées (levées, ventes) et fins |
 | `js/format.js`, `js/ui-textes.js` | nombres et textes de l'interface dans chaque langue |
 | `js/ui.js` | interface : accueil, situation, cartes de choix, table des offres, fenêtres pédagogiques |
 | `js/portraits.js`, `js/galette.js`, `js/icones.js` | dessins en SVG |
 | `maquettes/` | maquettes d'intention (HTML et captures) |
 
-La logique d'une carte (conditions, effets, conséquences) n'est écrite qu'une fois, dans `contenus/fr/`. Dans les
+La logique d'une carte (conditions, effets, conséquences) n'est écrite qu'une fois. Les cartes historiques sont dans
+`contenus/fr/`, traduites par identifiant dans `contenus/en/` ; les nouvelles (`contenus/cartes/`) portent leurs deux
+langues côte à côte. Dans les
 textes, tout ce qui dépend du pays est une étiquette entre accolades, remplie au moment de l'affichage.
 
 ## Ajouter un pays
