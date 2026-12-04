@@ -5,6 +5,10 @@ mettre à jour. Il a été établi avec la méthode du plugin `frontend-design` 
 contre le brief, construction, auto-critique sur captures d'écran). Le format s'inspire des `DESIGN.md`
 portables du projet open-design.
 
+Le plugin `ui-ux-pro-max` (activé dans `.claude/settings.json`, version figée v2.15.0) sert de base de
+référence pour l'accessibilité, l'ergonomie et les choix de palettes et de typographies. En cas de
+divergence, ce fichier l'emporte : ses suggestions de style ne remplacent pas la direction retenue ici.
+
 ## Brief
 
 - **Sujet** : la « grande transmission » (9 059 Md€ transmis entre 2025 et 2040) et l'impôt sur les grandes
