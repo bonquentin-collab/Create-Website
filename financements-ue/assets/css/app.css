@@ -91,7 +91,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
 body {
   margin: 0;
   background: var(--paper);
@@ -181,7 +181,7 @@ main:focus, main:focus-visible { outline: none; }
 
 /* ---------- Explorer layout ---------- */
 .explorer { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 28px; margin-top: 32px; align-items: start; }
-@media (max-width: 900px) { .explorer { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .explorer { grid-template-columns: minmax(0, 1fr); } }
 
 .filters { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px; display: grid; gap: 18px; position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow: auto; }
 @media (max-width: 900px) { .filters { position: static; max-height: none; } }
@@ -254,7 +254,7 @@ main:focus, main:focus-visible { outline: none; }
 
 /* ---------- Calendar ---------- */
 .cal-layout { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 28px; align-items: start; }
-@media (max-width: 900px) { .cal-layout { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .cal-layout { grid-template-columns: minmax(0, 1fr); } }
 .month { margin-bottom: 28px; }
 .month__head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 4px; }
 .month__head h2 { font-size: var(--step-2); text-transform: capitalize; }
@@ -314,7 +314,8 @@ details.table-view summary { cursor: pointer; color: var(--action); font-size: v
 .inst { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px 32px; padding: 22px 20px; border-top: 1px solid var(--rule); }
 .inst:first-child { border-top: 0; }
 @media (max-width: 760px) { .inst { grid-template-columns: 1fr; } }
-.inst h3 a { color: var(--ink); }
+.inst__name { font-size: var(--step-1); font-weight: 600; letter-spacing: -0.01em; }
+.inst__name a { color: var(--ink); }
 .inst__family { color: var(--muted); font-size: var(--step--1); margin-top: 2px; }
 .inst__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .tag { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--rule-strong); color: var(--ink-2); }
@@ -369,4 +370,24 @@ details.table-view summary { cursor: pointer; color: var(--action); font-size: v
   .filters-wrap[open] .filters { border-radius: 0 0 var(--radius) var(--radius); }
   .strip__chart { overflow-x: auto; }
   .strip__chart svg { min-width: 680px; }
+}
+
+/* ---------- Touch & target sizes (ui-ux-pro-max audit) ----------
+   Long references and titles wrap instead of widening the page; every control
+   offers at least 24x24 px with a pointer and 44 px rows on touch screens. */
+.row__title, .day__items a, .detail h1, .data-table td { overflow-wrap: anywhere; }
+.row__title a, .day__items a, .inst__name a { padding-block: 3px; }
+.hbar__label a, .data-table td a, .stat__note a, .freshness a { padding-block: 4px; }
+.brand { padding-block: 8px; }
+.linklike, .detail__back, details.table-view summary { display: inline-block; min-height: 24px; padding-block: 3px; }
+.chip { min-height: 28px; }
+@media (pointer: coarse), (max-width: 640px) {
+  .nav-toggle, .select, .input, .btn, .chip, .filters-summary, .search button { min-height: 44px; }
+  .nav a { padding-block: 12px; }
+  .check { min-height: 40px; }
+  .chip { padding-inline: 14px; }
+  .linklike, .detail__back, details.table-view summary { min-height: 44px; display: inline-flex; align-items: center; }
+  .day__items a, .row__title a, .inst__name a, .data-table td a { display: inline; padding-block: 8px; }
+  .stat__note a, .freshness a { padding-block: 12px; }
+  .hbar { min-height: 40px; }
 }

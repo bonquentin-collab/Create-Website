@@ -23,7 +23,7 @@ export default {
         ${shown.map((i) => html`
           <article class="inst">
             <div>
-              <h3><a href="${i.url}" target="_blank" rel="noopener">${i.name}</a></h3>
+              <h2 class="inst__name"><a href="${i.url}" target="_blank" rel="noopener">${i.name}</a></h2>
               <p class="inst__family">${i.family}</p>
               <p style="margin-top:10px">${i.summary}</p>
               ${i.amount ? html`<p style="margin-top:10px"><span class="inst__amount">${formatEur(i.amount)}</span> <span class="chart__sub">${i.amountLabel}</span></p>` : ''}

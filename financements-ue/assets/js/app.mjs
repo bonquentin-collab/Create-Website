@@ -10,6 +10,14 @@ import dashboard from './views/dashboard.mjs';
 import cohesion from './views/cohesion.mjs';
 import instruments from './views/instruments.mjs';
 import sources from './views/sources.mjs';
+
+// Links that open a new tab say so to screen readers (WCAG 3.2.5 advisory).
+function markExternalLinks(scope) {
+  for (const a of scope.querySelectorAll('a[target="_blank"]')) {
+    if (a.querySelector('.visually-hidden')) continue;
+    a.insertAdjacentHTML('beforeend', '<span class="visually-hidden"> (nouvel onglet)</span>');
+  }
+}
 import detail from './views/detail.mjs';
 
 const ROUTES = {
@@ -78,6 +86,7 @@ function render({ keepScroll = false } = {}) {
     lastListHash: state.lastListHash,
   };
   main.innerHTML = view.render(ctx).toString();
+  markExternalLinks(main);
   view.mount?.(ctx);
   document.title = r.name === '' ? 'EU Funding Gateway' : `${view.title} · EU Funding Gateway`;
   for (const a of $$('.nav a')) {
