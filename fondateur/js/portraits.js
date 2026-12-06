@@ -28,6 +28,16 @@ export const PORTRAITS = {
   corporate: `${corps('#b8323a')}<rect x="38" y="52" width="8" height="6" rx="1" fill="#fbfbf8"/>${tete('#f0c7a5')}<path d="M15 50V30c0-10 7-15 17-15s17 5 17 15v20h-5V29c-6-3-18-3-24 0v21z" fill="#7a4a24"/>${yeux}${sourire}`,
   // Bertrand, fonds de croissance : doudoune sans manches sur chemise, cheveux gris coiffés en arrière.
   croissance: `${corps('#3d4a5c')}<path d="M24 48h16l-3 16H27z" fill="#a9c6e8"/>${tete('#e2b28a')}<path d="M17 30c0-9 7-14 15-14s15 5 15 14c-4-4-9-6-15-6s-11 2-15 6z" fill="#9a9aa2"/>${yeux}${sourire}`,
+  // Le colonel acheteur : béret, uniforme kaki, moustache.
+  colonel: `${corps('#4b5a3a')}<path d="M24 52h16v4H24z" fill="#c9a43a"/>${tete('#e2b28a')}<path d="M15 27c2-9 9-13 17-13s15 4 17 13c-10-3-24-3-34 0z" fill="#7a1f2b"/><circle cx="42" cy="20" r="2.5" fill="#c9a43a"/>${yeux}<path d="M26 40q6-3 12 0" stroke="#3a2a1c" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  // La professeure : cheveux gris en chignon, blouse blanche, lunettes.
+  professeure: `${corps('#f2f2ee')}<path d="M28 48h8l-4 10z" fill="#2a6fd6"/>${tete('#e9bf9a')}<circle cx="32" cy="14" r="6" fill="#b9b9c0"/><path d="M17 33c0-10 6-16 15-16s15 6 15 16c-4-6-9-8-15-8s-11 2-15 8z" fill="#b9b9c0"/>${lunettes}${yeux}${sourire}`,
+  // L'expert-comptable : cheveux courts, cravate, calculatrice dans la poche.
+  comptable: `${corps('#3d4f6b')}<path d="M30 48h4l2 12h-8z" fill="#8a2d2d"/><rect x="38" y="52" width="7" height="8" rx="1" fill="#d7d9de"/>${tete('#d8a982')}<path d="M18 29c0-8 6-12 14-12s14 4 14 12c-5-3-9-4-14-4s-9 1-14 4z" fill="#4a3a2c"/>${lunettes}${yeux}<path d="M28 41h8" stroke="#15182c" stroke-width="1.8" stroke-linecap="round"/>`,
+  // La DRH : carré blond, veste turquoise, badge.
+  drh: `${corps('#1d8a8a')}<rect x="20" y="52" width="8" height="6" rx="1" fill="#fbfbf8"/>${tete('#f0c9a6')}<path d="M15 44V30c0-10 7-15 17-15s17 5 17 15v14h-5V29c-6-3-18-3-24 0v15z" fill="#e2c26b"/>${yeux}${sourire}`,
+  // L'associé dormant : casquette, sweat à capuche, l'air absent.
+  dormant: `${corps('#7d7f87')}${tete('#e4b48e')}<path d="M16 29c0-9 7-14 16-14s16 5 16 14z" fill="#2f5d3a"/><path d="M44 27h10v4H44z" fill="#2f5d3a"/>${yeux}<path d="M28 41h8" stroke="#15182c" stroke-width="1.8" stroke-linecap="round"/>`,
   // Le marché, personnage abstrait : un graphique qui parle.
   marche: `<rect x="6" y="10" width="52" height="44" rx="8" fill="#15182c"/><path d="M12 44l10-10 8 6 10-16 12 8" stroke="#ffe14d" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="52" cy="32" r="3" fill="#ff8fc4"/>`,
 };
