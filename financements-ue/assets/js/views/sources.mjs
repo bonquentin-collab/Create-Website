@@ -30,7 +30,7 @@ export default {
       </div>
       <div class="prose section">
         <h2>Ce qui est affiché</h2>
-        <p><strong>Flux live.</strong> Le portail Funding &amp; Tenders de la Commission est interrogé chaque jour via son API de recherche publique. Le portail garde le statut « ouvert » sur des appels dont la date limite est passée : chaque enregistrement est donc requalifié. Une opportunité est retirée quand toutes ses dates limites sont dépassées, ou quand elle n’a pas de date limite et a été publiée il y a plus d’un an.</p>
+        <p><strong>Flux live.</strong> Le portail Funding &amp; Tenders de la Commission est interrogé via son API de recherche publique. Le portail garde le statut « ouvert » sur des appels dont la date limite est passée : chaque enregistrement est donc requalifié. Une opportunité est retirée quand toutes ses dates limites sont dépassées, ou quand elle n’a pas de date limite et a été publiée il y a plus d’un an.</p>
         <p><strong>Fonds régionaux.</strong> Les programmes 2021-2027 et leurs montants viennent de la plateforme Cohesion Open Data. Les appels de ces programmes sont publiés par chaque autorité de gestion. Ils pourront être ajoutés pays par pays sous forme de nouvelles sources.</p>
         <p><strong>Instruments financiers.</strong> Le catalogue est rédigé et relu à la main, car ces produits sont distribués par des intermédiaires et non par appels à projets.</p>
         <h2>Limites</h2>

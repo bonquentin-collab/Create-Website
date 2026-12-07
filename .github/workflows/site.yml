@@ -4,10 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Collecte des financements européens à la demande (Actions > Site > Run workflow).
+  # Collecte quotidienne suspendue ; pour la rétablir, remettre :
+  #   schedule:
+  #     - cron: '17 5 * * *'
   workflow_dispatch:
-  # Collecte quotidienne des financements européens (05:17 UTC), puis republication.
-  schedule:
-    - cron: '17 5 * * *'
 
 permissions:
   contents: read
