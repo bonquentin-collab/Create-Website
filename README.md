@@ -56,7 +56,7 @@ la CSG, impôt sur le revenu, revalorisation des pensions), avec l'effet cumulé
 Site en ligne : https://bonquentin-collab.github.io/Create-Website/
 
 Le dépôt héberge aussi **EU Funding Gateway**, un guichet unique non officiel des financements européens ouverts
-(subventions, appels d'offres, fonds régionaux, instruments financiers), mis à jour chaque jour :
+(subventions, appels d'offres, fonds régionaux, instruments financiers), mis à jour à la demande :
 https://bonquentin-collab.github.io/Create-Website/financements-ue/ (voir [`financements-ue/README.md`](financements-ue/README.md)).
 
 Il héberge enfin l'**Atlas de la Renaissance peinte**, une carte interactive de 41 œuvres avec douze tableaux
@@ -78,8 +78,8 @@ vraiment. Chaque calcul est expliqué pas à pas : https://bonquentin-collab.git
 ## Déploiement
 
 Le workflow `.github/workflows/site.yml` lance les tests sur chaque pull request et publie le dossier `site/`
-sur GitHub Pages à chaque push sur `main` (avec `campagne/`, `financements-ue/` et `atlas-renaissance/`). Il collecte aussi chaque jour
-les données de `financements-ue/`. À activer une fois : Settings, puis Pages, puis Source « GitHub Actions ».
+sur GitHub Pages à chaque push sur `main` (avec `campagne/`, `financements-ue/` et `atlas-renaissance/`). Il collecte aussi, à la demande
+(*Run workflow*), les données de `financements-ue/`. À activer une fois : Settings, puis Pages, puis Source « GitHub Actions ».
 
 ## Sources
 

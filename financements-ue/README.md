@@ -11,7 +11,7 @@ Guichet unique **non officiel** des financements européens accessibles aujourd�
 | Fonds de cohésion 2021-2027 (FEDER, FSE+, FC, FTJ, Interreg, FEAMPA, FAMI, FSI, IGFV), 27 États membres | Cohesion Open Data (Socrata, jeu `hgyj-gyin`) | Catalogue |
 | Instruments financiers (InvestEU, BEI, FEI, EIC, instruments des fonds de cohésion) | Catalogue éditorial relu (`tools/financements-ue/catalog/instruments.json`) | Catalogue |
 
-Le site est statique (HTML, CSS et modules ES, sans étape de build). Il est publié sous `/financements-ue/` par le workflow du dépôt, qui collecte aussi les données chaque jour.
+Le site est statique (HTML, CSS et modules ES, sans étape de build). Il est publié sous `/financements-ue/` par le workflow du dépôt, qui collecte aussi les données à la demande (collecte quotidienne suspendue).
 
 En ligne : https://bonquentin-collab.github.io/Create-Website/financements-ue/
 
@@ -83,7 +83,7 @@ Le front n’a rien à changer : filtres, calendrier, tableau de bord et page So
 Le workflow du dépôt (`.github/workflows/site.yml`) :
 
 - lance tous les tests sur chaque pull request ;
-- collecte les données chaque jour à 05:17 UTC (ou à la demande via *Run workflow*) et commite `financements-ue/data/` sur `main` ;
+- collecte les données à la demande via *Run workflow* (la collecte quotidienne de 05:17 UTC est suspendue) et commite `financements-ue/data/` sur `main` ;
 - publie le site principal, `/campagne/` et `/financements-ue/` sur GitHub Pages.
 
 ## Design
