@@ -73,6 +73,7 @@ vraiment. Chaque calcul est expliqué pas à pas : https://bonquentin-collab.git
 - Lancer en local : `npm run serve`, puis ouvrir http://localhost:8000 (Python requis)
 - Tests du moteur de calcul : `npm test` (Node 20 ou plus récent, aucune installation)
 - Système visuel : [`DESIGN.md`](DESIGN.md)
+- Animations et illustrations animées : agent [`animateur`](.claude/agents/animateur.md) (CSS natif d'abord, puis anime.js, Motion, Lottie, Konva ou two.js)
 - Architecture et ajout de fonctionnalités (réformes, scénarios, sections) : [`site/ARCHITECTURE.md`](site/ARCHITECTURE.md)
 
 ## Déploiement
