@@ -39,5 +39,7 @@ export function monter(racine) {
   };
   verifier();
   new ResizeObserver(verifier).observe(barre);
+  // La police d'affichage arrive parfois après la première mesure : on remesure une fois chargée.
+  document.fonts?.ready.then(verifier);
   requestAnimationFrame(() => racine.setAttribute("data-pret", ""));
 }
