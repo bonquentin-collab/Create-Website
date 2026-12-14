@@ -84,16 +84,34 @@ actifs : qui vit le mieux ? », inspiré du graphique du Financial Times : vert 
 bleu pour les retraités, gris discret pour l'ensemble. L'état « après réforme » est toujours un anneau creux,
 sur les courbes comme sur les barres ; l'état passé (1996) un point plein noir.
 
+### Récits au défilement (page Retraites)
+
+Trois scènes restent collées sous l'en-tête pendant que le lecteur fait défiler la page ; le dessin avance
+avec le défilement et le texte change d'étape (`js/ui/recit.js`). Grand écran : dessin à gauche, étape à
+droite ; mobile : dessin en haut, étape dans un cartouche en bas.
+
+1. **L'anneau des dépenses** (`recit-depenses.js`) se construit poste par poste jusqu'à 1 672 Md€, puis la
+   part des retraites se détache, se compare à la santé et à l'éducation, et grossit avec les pensions des
+   anciens fonctionnaires.
+2. **Le billet de 100 €** (`recit-billet.js`) se découpe selon qui le paie, chaque morceau prend la couleur
+   de sa source, puis les morceaux se rangent en ruban avec l'accolade « hors cotisations ».
+3. **La courbe des niveaux de vie** (`recit-niveaux.js`) se trace de 1996 à 2024 avec l'écart en surface et
+   le rapport retraités / actifs en grand ; les étapes s'arrêtent sur les années que donnent les données.
+
+Avec `prefers-reduced-motion`, rien n'est collé : la figure finale, puis les étapes à la suite.
+
 ## Principes
 
-1. **Un seul élément appuyé** : le tampon. On n'ajoute pas d'autre effet visuel fort.
+1. **Un seul élément appuyé** : le tampon. On n'ajoute pas d'autre effet visuel fort, sauf les récits de la
+   page Retraites, qui portent ses trois messages.
 2. **La numérotation est réservée aux vraies séquences**. Les piliers 1, 2, 3 sont ceux de l'étude.
 3. **Onglets** : des intercalaires de dossier, l'onglet actif prolonge la feuille. Le premier onglet
    reste le simulateur de salaire, le plus direct ; le second élargit le choix aux services publics.
 4. **Mouvement** : un seul déroulé à l'ouverture (le ruban), et la frappe du tampon quand le verdict change.
-   Sur la page Retraites, les chiffres (anneau, ruban, barres, chiffres clés) défilent de zéro à leur valeur
-   la première fois qu'ils entrent à l'écran (`js/ui/compteurs.js`, activé par `data-compteurs`) ; un chiffre
-   modifié ensuite par un réglage change sans animation. Tout respecte `prefers-reduced-motion`.
+   Les chiffres (anneau, barres, chiffres clés) défilent de zéro à leur valeur la première fois qu'ils entrent
+   à l'écran (`js/ui/compteurs.js`, activé par `data-compteurs`) ; un chiffre modifié ensuite par un réglage
+   change sans animation. Exception assumée, la page Retraites raconte trois chiffres au défilement (voir
+   « Récits au défilement » ci-dessous). Tout respecte `prefers-reduced-motion`.
 5. **Ce qu'on évite** : étiquettes en capitales, mots isolés en couleur dans un titre, flèches ajoutées aux
    liens, cartes identiques avec ombre partout, fond crème et accent terracotta.
 6. **Graphiques** : un seul axe, traits de 2 px, colonnes ≤ 24 px, légende dès deux séries, infobulle au

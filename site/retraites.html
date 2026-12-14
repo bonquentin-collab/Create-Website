@@ -26,6 +26,7 @@
           Sur 1&nbsp;672&nbsp;milliards d'euros de dépenses publiques en 2024, près d'un euro sur quatre va aux retraites&nbsp;:
           plus qu'à la santé, deux fois plus qu'à l'éducation.
         </p>
+        <div class="recit-conteneur" data-module="recit-depenses"></div>
         <div data-module="depenses-aujourdhui" data-ouverture></div>
       </div>
     </section>
@@ -37,15 +38,12 @@
           En 2025, les retraites ont coûté 422 milliards d'euros. Les cotisations en ont payé près des deux tiers.
           Le reste vient de l'État, d'impôts comme la CSG ou la TVA, et d'autres caisses. Qui doit payer quoi&nbsp;?
         </p>
-        <figure class="ruban" data-module="ruban-retraites" aria-labelledby="ruban-retraites-titre">
-          <figcaption id="ruban-retraites-titre" class="ruban__titre">Sur 100&nbsp;€ de retraite versés en 2025</figcaption>
-          <div class="ruban__barre" data-ruban-barre></div>
-          <ul class="ruban__legende" data-ruban-legende></ul>
+        <div class="recit-conteneur" data-module="recit-billet">
           <p class="note">
             Source : COR, rapport annuel de juin 2026, tableau 2.2. La part de l'État employeur est débattue :
             voir <a href="retraites-methode.html">la méthode</a>.
           </p>
-        </figure>
+        </div>
       </div>
     </section>
 
@@ -57,11 +55,15 @@
       <div class="page" data-module="rendement-generations"></div>
     </section>
 
-    <section class="section" id="niveaux">
+    <section class="section" id="ecart" aria-labelledby="titre-ecart">
+      <div class="page recit-conteneur" data-module="recit-niveaux"></div>
+    </section>
+
+    <section class="section section--feuille" id="niveaux">
       <div class="page" data-module="niveaux-de-vie" data-mode="comprendre"></div>
     </section>
 
-    <section class="section section--feuille" id="vers-sante">
+    <section class="section" id="vers-sante">
       <div class="page">
         <h2 class="titre-section">Et la santé&nbsp;?</h2>
         <p class="texte">Deuxième poste de dépense publique, la santé repose elle aussi sur la solidarité entre actifs et retraités : qui la finance, qui l'utilise, qui paie les soins selon l'âge.</p>

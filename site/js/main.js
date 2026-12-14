@@ -13,7 +13,6 @@ import { monter as simulateurHeritage } from "./ui/simulateur-heritage.js";
 import { monter as simulateurSalaire } from "./ui/simulateur-salaire.js";
 import { monter as repartition } from "./ui/repartition.js";
 import { monter as onglets } from "./ui/onglets.js";
-import { monter as rubanRetraites } from "./ui/ruban-retraites.js";
 import { monter as tvaSociale } from "./ui/tva-sociale.js";
 import { monter as csgRetraites } from "./ui/csg-retraites.js";
 import { monter as financementRetraites } from "./ui/financement-retraites.js";
@@ -31,6 +30,10 @@ import { monter as comparaisonIpp } from "./ui/comparaison-ipp.js";
 import { monter as methodeIpp } from "./ui/methode-ipp.js";
 import { monter as bilan } from "./ui/bilan.js";
 import { activerCompteurs } from "./ui/compteurs.js";
+import { monter as recitDepenses } from "./ui/recit-depenses.js";
+import { monter as recitBillet } from "./ui/recit-billet.js";
+import { monter as recitNiveaux } from "./ui/recit-niveaux.js";
+import { mesurerEntete } from "./ui/recit.js";
 
 const modules = {
   entete,
@@ -43,7 +46,6 @@ const modules = {
   "simulateur-salaire": simulateurSalaire,
   repartition,
   onglets,
-  "ruban-retraites": rubanRetraites,
   "tva-sociale": tvaSociale,
   "csg-retraites": csgRetraites,
   "financement-retraites": financementRetraites,
@@ -60,12 +62,17 @@ const modules = {
   "comparaison-ipp": comparaisonIpp,
   "methode-ipp": methodeIpp,
   bilan,
+  "recit-depenses": recitDepenses,
+  "recit-billet": recitBillet,
+  "recit-niveaux": recitNiveaux,
 };
 
 const contexte = {
   reference,
   reforme: appliquerChiffrage(reformes[0], lireEtat()),
 };
+
+mesurerEntete();
 
 for (const el of document.querySelectorAll("[data-module]")) {
   const monter = modules[el.dataset.module];
