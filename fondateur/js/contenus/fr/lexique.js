@@ -24,7 +24,7 @@ export const LEXIQUE = [
     id: 'premoney', terme: 'Valorisation pré-money',
     definition: "Ce que vaut l'entreprise juste avant que l'argent des investisseurs n'arrive.",
     exemple: "Pré-money 8 M€ et levée de 2 M€ : la post-money vaut 10 M€ et les investisseurs détiennent 2 / 10 = 20 %.",
-    piege: "Une pré-money qui « inclut » un nouveau pool BSPCE vaut moins qu'elle n'en a l'air : voir « Option pool shuffle ».",
+    piege: "Une pré-money qui « inclut » un nouveau pool de {stockOptions} vaut moins qu'elle n'en a l'air : voir « Option pool shuffle ».",
   },
   {
     id: 'postmoney', terme: 'Valorisation post-money',
@@ -39,33 +39,33 @@ export const LEXIQUE = [
     piege: "La dilution n'est pas mauvaise en soi : 20 % d'une entreprise qui vaut 100 M€ valent plus que 100 % d'une entreprise morte. Ce qui compte, c'est le prix.",
   },
   {
-    id: 'bspce', terme: 'BSPCE et pool',
-    definition: "Des bons qui permettent aux salariés d'acheter plus tard des actions au prix d'aujourd'hui. Le « pool » est la réserve de BSPCE prévue pour les futurs recrutements.",
+    id: 'bspce', terme: '{stockOptions} et pool',
+    definition: "Un droit donné aux salariés de profiter de la valeur de l'entreprise, au prix d'aujourd'hui. Le « pool » est la réserve prévue pour les futurs recrutements. {noteStockOptions}",
     exemple: "Pool de 10 % : 10 % du capital est mis de côté pour l'équipe, ce qui dilue tous les actionnaires… ou seulement les anciens, selon le moment où il est créé.",
     piege: "Un pool plus gros que vos besoins de recrutement, c'est de la dilution pour rien.",
   },
   {
     id: 'shuffle', terme: 'Option pool shuffle',
-    definition: "L'investisseur exige que le pool BSPCE soit créé avant sa levée, dans la pré-money. Les fondateurs paient seuls la dilution du pool.",
+    definition: "L'investisseur exige que le pool de {stockOptions} soit créé avant sa levée, dans la pré-money. Les fondateurs paient seuls la dilution du pool.",
     exemple: "Pré-money annoncée 12 M€, pool de 15 % créé avant : la pré-money réelle des fondateurs tombe autour de 9,6 M€.",
     piege: "C'est la façon la plus discrète de baisser une valorisation tout en affichant un gros chiffre.",
   },
   {
-    id: 'bsaair', terme: 'BSA AIR',
-    definition: "De l'argent versé aujourd'hui, transformé en actions à la prochaine levée, au prix le plus bas entre le prix du tour décoté et le plafond de valorisation. C'est l'équivalent français du SAFE.",
-    exemple: "200 k€, décote 20 %, plafond 2 M€. La Seed se fait à 9,60 € par action : décoté, 7,68 € ; plafond, 2 €. Le BSA AIR se convertit à 2 €, soit 100 000 actions.",
+    id: 'bsaair', terme: '{convertible}',
+    definition: "De l'argent versé aujourd'hui, transformé en actions à la prochaine levée, au prix le plus bas entre le prix du tour décoté et le plafond de valorisation. {noteConvertible}",
+    exemple: "200 k€, décote 20 %, plafond 2 M€. La Seed se fait à 9,60 € par action : décoté, 7,68 € ; plafond, 2 €. Le {convertible} se convertit à 2 €, soit 100 000 actions.",
     piege: "Il ne change rien à votre part le jour où vous le signez. Il la fait chuter à la levée suivante, quand plus personne ne s'en souvient.",
   },
   {
     id: 'plafond', terme: 'Plafond de valorisation (value cap)',
-    definition: "La valorisation maximale à laquelle un BSA AIR ou un SAFE se convertit, même si la levée suivante se fait bien plus haut.",
+    definition: "La valorisation maximale à laquelle un {convertible} ou un SAFE se convertit, même si la levée suivante se fait bien plus haut.",
     exemple: "Plafond 2 M€, Seed à 12 M€ : les business angels convertissent comme si l'entreprise valait 2 M€, six fois moins cher que le nouveau fonds.",
     piege: "Plus votre entreprise réussit avant la conversion, plus le plafond vous coûte cher.",
   },
   {
     id: 'decote', terme: 'Décote',
-    definition: "La réduction sur le prix du tour dont bénéficie un BSA AIR, pour récompenser le risque pris tôt.",
-    exemple: "Décote de 20 % : si le tour se fait à 10 € par action, le BSA AIR se convertit à 8 €.",
+    definition: "La réduction sur le prix du tour dont bénéficie un {convertible}, pour récompenser le risque pris tôt.",
+    exemple: "Décote de 20 % : si le tour se fait à 10 € par action, le {convertible} se convertit à 8 €.",
     piege: "Décote et plafond se cumulent rarement ; c'est le plus favorable à l'investisseur qui s'applique.",
   },
   {
@@ -131,7 +131,7 @@ export const LEXIQUE = [
   {
     id: 'venturedebt', terme: 'Venture debt',
     definition: "Un prêt accordé à une startup qui a déjà levé des fonds. Il ne dilue presque pas, mais il faut le rembourser.",
-    exemple: "1 M€ sur 36 mois, avec des BSA donnant 1 % du capital à la banque.",
+    exemple: "1 M€ sur 36 mois, avec des {warrants} donnant 1 % du capital à la banque.",
     piege: "Si les « covenants » (conditions du prêt) ne sont pas respectés, la banque peut exiger le remboursement immédiat.",
   },
   {

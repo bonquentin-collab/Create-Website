@@ -1,45 +1,66 @@
-// Cadre français. Le moteur ne manipule que des notions neutres (convertible, stockOptions…) ;
-// ce fichier leur donne leur nom, leurs valeurs par défaut et les financements propres au pays.
-// Pour un autre pays : copier ce fichier (de.js, es.js, eu.js…) et l'enregistrer dans cadres/index.js.
+// Cadre français : SAS, BSA AIR, BSPCE, Bpifrance, JEI, CNIL.
+import { creerCadre } from './base.js';
 
-export default {
+export default creerCadre({
   id: 'fr',
-  nom: 'France',
-  langue: 'fr',
-  devise: 'EUR',
-
-  // Nom des instruments neutres utilisés par le moteur.
-  instruments: {
-    convertible: { court: 'BSA AIR', long: "bon de souscription d'actions par accord d'investissement rapide", equivalent: 'SAFE' },
-    stockOptions: { court: 'BSPCE', long: "bons de souscription de parts de créateur d'entreprise", equivalent: 'stock-options (ESOP)' },
-    warrants: { court: 'BSA', long: "bons de souscription d'actions", equivalent: 'warrants' },
-    preferentielles: { court: 'actions de préférence', long: 'actions de préférence (ADP)', equivalent: 'preferred shares' },
-    pacte: { court: "pacte d'associés", long: "pacte d'associés", equivalent: "shareholders' agreement" },
+  nom: { fr: 'France', en: 'France' },
+  notaire: null, // pas de notaire pour une levée en SAS
+  personnages: {
+    cofondatrice: 'Inès', cto: 'Théo', flatteur: 'Marc-Antoine', surnomFlatteur: 'Marco', claire: 'Claire',
+    angel: 'Gérard', avocat: 'Maître Jean-Pierre', agent: 'Nadia', corpo: 'Sophie', croissance: 'Bertrand',
+    cfo: 'Hugues', ami: 'Julien',
+    dormant: "Rodolphe", colonel: "le colonel Morel", professeure: "la professeure Lefèvre", comptable: "Bernard", drh: "Valérie",
   },
-
-  // Valeurs habituelles, utilisées pour générer les offres.
-  usages: {
-    vesting: { duree: 48, cliff: 12 },
-    convertible: { decote: 0.2 },
-    poolBspce: { seed: 0.1, serieA: 0.12 },
+  termes: {
+    fr: {
+      tto: "la SATT",
+      agenceDefense: "la DGA",
+      controleIDE: "le contrôle des investissements étrangers de Bercy",
+      exportDefense: "la CIEEMG",
+      holdingFiscale: "un apport-cession à une holding (report d'imposition)",
+      impotPlusValue: "la flat tax de 30 %",
+      creditImpot: "le crédit d'impôt recherche (CIR)",
+      organismeSocial: "l'URSSAF",
+      exitTax: "l'exit tax",
+      rupture: "une rupture conventionnelle",
+      prudhommes: "les prud'hommes",
+      cse: "le CSE",
+      warrants: 'BSA',
+      pays: 'la France', forme: 'SAS',
+      convertible: 'BSA AIR', stockOptions: 'BSPCE', pool: 'Pool BSPCE (salariés)', pacte: "pacte d'associés",
+      agence: 'Bpifrance', aideInnovation: "une aide à l'innovation : 150 k€, moitié subvention, moitié avance remboursable",
+      remboursementAide: "la première échéance de l'avance remboursable : 75 k€",
+      statutRD: 'le statut de Jeune entreprise innovante (JEI)', effetStatutRD: 'réduit vos charges sociales sur la R&D',
+      regulateurDonnees: 'la CNIL', autoriteConcurrence: "l'Autorité de la concurrence", fisc: "l'administration fiscale",
+      cousinStable: 'chez EDF et il a des RTT', avantages: 'des tickets resto, une mutuelle',
+      paysExpansion: "l'Allemagne", villeExpansion: 'Berlin', villeExpansion2: 'Munich', langueExpansion: 'allemand',
+      noteConvertible: "En France, c'est l'équivalent du SAFE américain, très utilisé par les business angels.",
+      noteStockOptions: "Les BSPCE sont réservés aux sociétés de moins de 15 ans ; fiscalement avantageux pour les salariés.",
+    },
+    en: {
+      tto: "the SATT (tech transfer office)",
+      agenceDefense: "the DGA (defence procurement agency)",
+      controleIDE: "France's foreign investment screening",
+      exportDefense: "the CIEEMG export committee",
+      holdingFiscale: "a contribution of shares to a holding (tax deferral)",
+      impotPlusValue: "the 30% flat tax",
+      creditImpot: "the research tax credit (CIR)",
+      organismeSocial: "URSSAF, the social-security collector",
+      exitTax: "the exit tax",
+      rupture: "a negotiated termination (rupture conventionnelle)",
+      prudhommes: "the labour court (prud'hommes)",
+      cse: "the works council (CSE)",
+      warrants: 'BSA warrants',
+      pays: 'France', forme: 'SAS',
+      convertible: 'BSA AIR', stockOptions: 'BSPCE', pool: 'BSPCE pool (employees)', pacte: "shareholders' agreement (pacte d'associés)",
+      agence: 'Bpifrance', aideInnovation: 'an innovation grant: €150k, half subsidy, half repayable advance',
+      remboursementAide: 'the first instalment of the repayable advance: €75k',
+      statutRD: 'the Young Innovative Company status (JEI)', effetStatutRD: 'cuts your social charges on R&D salaries',
+      regulateurDonnees: 'the CNIL', autoriteConcurrence: 'the French competition authority', fisc: 'the tax authorities',
+      cousinStable: 'at EDF with his 35-hour week', avantages: 'meal vouchers and a health plan',
+      paysExpansion: 'Germany', villeExpansion: 'Berlin', villeExpansion2: 'Munich', langueExpansion: 'German',
+      noteConvertible: "The BSA AIR is France's version of the American SAFE, widely used by business angels.",
+      noteStockOptions: 'BSPCE are reserved for companies under 15 years old and are tax-efficient for employees.',
+    },
   },
-
-  // Étapes du parcours, dans l'ordre.
-  etapes: ['Pré-seed', 'Seed', 'Série A', 'Série B', 'Série C'],
-
-  // Financements non dilutifs propres au pays (cartes dédiées).
-  nonDilutif: {
-    subvention: { organisme: 'Bpifrance', nom: "Bourse French Tech et aide à l'innovation", personnage: 'bpi' },
-    statut: { nom: 'Jeune entreprise innovante (JEI)', effet: 'baisse des charges sociales sur la R&D' },
-  },
-
-  // Fonds et sociétés fictifs du monde du jeu.
-  noms: {
-    angels: 'Gérard & co',
-    fondsPropre: 'Granit Ventures',
-    fondsFlatteur: 'Marc-Antoine Capital',
-    corporate: 'Hexaflow Ventures',
-    fondsCroissance: 'Altitude Growth',
-    acheteurs: ['Hexaflow', 'Orbis Systems', 'Quadrant', 'Nordline', 'Celsius Group'],
-  },
-};
+});
