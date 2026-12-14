@@ -989,11 +989,13 @@ select { max-width: 100%;
 }
 
 /* ---------- Récits au défilement (js/ui/recit.js) ---------- */
-.recit { position: relative; height: calc(100vh - var(--haut-entete, 0px) + var(--recit-longueur, 3) * 100vh); margin-block: var(--e-6); }
+/* svh : hauteur d'écran stable sur mobile, même quand la barre d'adresse se replie (vh en secours). */
+.recit { --ecran: 100vh; position: relative; height: calc(var(--ecran) - var(--haut-entete, 0px) + var(--recit-longueur, 3) * var(--ecran)); margin-block: var(--e-6); }
+@supports (height: 100svh) { .recit { --ecran: 100svh; } }
 .recit__scene {
   position: sticky;
   top: var(--haut-entete, 0px);
-  height: calc(100vh - var(--haut-entete, 0px));
+  height: calc(var(--ecran) - var(--haut-entete, 0px));
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: var(--e-7);
@@ -1025,25 +1027,25 @@ select { max-width: 100%;
 .recit--statique .recit__etape { grid-area: auto; opacity: 1; transform: none; }
 
 /* Anneau des dépenses */
-.recit-anneau { width: 100%; height: auto; max-height: calc(100vh - var(--haut-entete, 0px) - 3rem); display: block; overflow: visible; }
-.recit-anneau path { transition: opacity 200ms linear; }
+.recit-anneau { width: 100%; height: auto; max-height: calc(var(--ecran, 100vh) - var(--haut-entete, 0px) - 3rem); display: block; overflow: visible; }
 .recit-anneau__total { font-family: var(--police-affiche); font-weight: 800; font-size: 34px; fill: var(--encre); font-variant-numeric: tabular-nums; }
 .recit-anneau__sous { font-size: 15px; fill: var(--encre-2); }
 .recit-anneau__nom { font-size: 15px; fill: var(--encre-2); }
 .recit-anneau__val { font-family: var(--police-affiche); font-weight: 800; font-size: 19px; fill: var(--encre); font-variant-numeric: tabular-nums; }
-@media (max-width: 47.99rem) { .recit-anneau { max-height: 52vh; } }
+@media (max-width: 47.99rem) { .recit-anneau { max-height: calc(var(--ecran, 100vh) * 0.52); } }
 
 /* Billet de 100 € */
 .billet { position: relative; display: flex; height: 210px; margin-block: 3.5rem 2.5rem; }
-.billet__tranche {
-  position: relative;
-  min-width: 0;
+.billet__tranche { position: relative; min-width: 0; will-change: transform; }
+.billet__corps {
+  position: absolute;
+  inset: 0;
   border-block: 1.5px solid var(--encre);
-  border-left: 1.5px dashed color-mix(in srgb, var(--encre) calc(var(--decoupe, 0) * 100%), transparent);
-  transform-origin: 50% 50%;
+  border-left: 1.5px dashed transparent;
+  will-change: transform;
 }
-.billet__tranche:first-child { border-left: 1.5px solid var(--encre); border-radius: 6px 0 0 6px; }
-.billet__tranche:last-child { border-right: 1.5px solid var(--encre); border-radius: 0 6px 6px 0; }
+.billet__tranche:first-child .billet__corps { border-left: 1.5px solid var(--encre); border-radius: 6px 0 0 6px; }
+.billet__tranche:last-child .billet__corps { border-right: 1.5px solid var(--encre); border-radius: 0 6px 6px 0; }
 .billet__fond, .billet__couleur { position: absolute; inset: 0; border-radius: inherit; }
 .billet__fond {
   background:

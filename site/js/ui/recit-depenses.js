@@ -5,7 +5,7 @@
 import { h, s } from "./dom.js";
 import { construirePostes, depenses } from "../params/depenses.js";
 import { nombre, pourcent } from "../engine/format.js";
-import { creerRecit, phase, melanger } from "./recit.js";
+import { creerRecit, phase, melanger, attr, style, texte } from "./recit.js";
 
 const L = 560;
 const H = 460;
@@ -60,13 +60,13 @@ export function monter(racine) {
     const y = C.y + Math.sin(angle) * rayon;
     const ancre = Math.cos(angle) > 0.2 ? "start" : Math.cos(angle) < -0.2 ? "end" : "middle";
     for (const [t, dy] of [[e.nom, 0], [e.val, 20]]) {
-      t.setAttribute("x", x.toFixed(1));
-      t.setAttribute("y", (y + dy + (Math.sin(angle) > 0.3 ? 10 : 0)).toFixed(1));
-      t.setAttribute("text-anchor", ancre);
+      attr(t, "x", x.toFixed(1));
+      attr(t, "y", (y + dy + (Math.sin(angle) > 0.3 ? 10 : 0)).toFixed(1));
+      attr(t, "text-anchor", ancre);
     }
-    e.nom.textContent = nom;
-    e.val.textContent = val;
-    e.g.style.opacity = opacite;
+    texte(e.nom, nom);
+    texte(e.val, val);
+    style(e.g, "opacity", opacite.toFixed(3));
   };
 
   const dessiner = (p) => {
@@ -87,9 +87,9 @@ export function monter(racine) {
       const milieu = depart + angle + a / 2;
       milieux[q.id] = milieu;
       const detache = q.id === "retraites" ? 14 * focus : 0;
-      chemins.get(q.id).setAttribute("d", arc(depart + a0, depart + a1, R, RI, Math.cos(milieu) * detache, Math.sin(milieu) * detache));
+      attr(chemins.get(q.id), "d", arc(depart + a0, depart + a1, R, RI, Math.cos(milieu) * detache, Math.sin(milieu) * detache));
       const visible = q.id === "retraites" ? 1 : q.id === "sante" || q.id === "education" ? 1 - 0.8 * focus + 0.8 * comparer - 0.8 * elargir : 1 - 0.8 * focus;
-      chemins.get(q.id).style.opacity = visible.toFixed(3);
+      style(chemins.get(q.id), "opacity", visible.toFixed(3));
       angle += a;
     });
 
@@ -99,13 +99,15 @@ export function monter(racine) {
     poserEtiquette("education", milieux.education, R + 26, "Éducation", md(montants[2]), comparer * (1 - elargir));
 
     if (focus < 0.5) {
-      centreVal.textContent = md(total * apparition);
-      centreSous.textContent = "par an";
-      centreVal.style.opacity = centreSous.style.opacity = String(1 - focus * 2);
+      texte(centreVal, md(total * apparition));
+      texte(centreSous, "par an");
+      style(centreVal, "opacity", (1 - focus * 2).toFixed(3));
+      style(centreSous, "opacity", (1 - focus * 2).toFixed(3));
     } else {
-      centreVal.textContent = `${Math.round((montantRet / total) * 100)}\u00a0%`;
-      centreSous.textContent = "pour les retraites";
-      centreVal.style.opacity = centreSous.style.opacity = String(focus * 2 - 1);
+      texte(centreVal, `${Math.round((montantRet / total) * 100)}\u00a0%`);
+      texte(centreSous, "pour les retraites");
+      style(centreVal, "opacity", (focus * 2 - 1).toFixed(3));
+      style(centreSous, "opacity", (focus * 2 - 1).toFixed(3));
     }
   };
 
