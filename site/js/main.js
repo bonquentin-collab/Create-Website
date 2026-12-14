@@ -30,6 +30,7 @@ import { monter as abattementPensions } from "./ui/abattement-pensions.js";
 import { monter as comparaisonIpp } from "./ui/comparaison-ipp.js";
 import { monter as methodeIpp } from "./ui/methode-ipp.js";
 import { monter as bilan } from "./ui/bilan.js";
+import { activerCompteurs } from "./ui/compteurs.js";
 
 const modules = {
   entete,
@@ -80,3 +81,6 @@ for (const el of document.querySelectorAll("[data-module]")) {
 }
 
 for (const lien of document.querySelectorAll("[data-lien-etude]")) lien.href = contexte.reforme.source.url;
+
+// Chiffres qui défilent à leur apparition, sur les pages qui le demandent (data-compteurs).
+for (const el of document.querySelectorAll("[data-compteurs]")) activerCompteurs(el);

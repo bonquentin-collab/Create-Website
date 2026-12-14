@@ -91,7 +91,9 @@ sur les courbes comme sur les barres ; l'état passé (1996) un point plein noir
 3. **Onglets** : des intercalaires de dossier, l'onglet actif prolonge la feuille. Le premier onglet
    reste le simulateur de salaire, le plus direct ; le second élargit le choix aux services publics.
 4. **Mouvement** : un seul déroulé à l'ouverture (le ruban), et la frappe du tampon quand le verdict change.
-   Les deux respectent `prefers-reduced-motion`.
+   Sur la page Retraites, les chiffres (anneau, ruban, barres, chiffres clés) défilent de zéro à leur valeur
+   la première fois qu'ils entrent à l'écran (`js/ui/compteurs.js`, activé par `data-compteurs`) ; un chiffre
+   modifié ensuite par un réglage change sans animation. Tout respecte `prefers-reduced-motion`.
 5. **Ce qu'on évite** : étiquettes en capitales, mots isolés en couleur dans un titre, flèches ajoutées aux
    liens, cartes identiques avec ombre partout, fond crème et accent terracotta.
 6. **Graphiques** : un seul axe, traits de 2 px, colonnes ≤ 24 px, légende dès deux séries, infobulle au
