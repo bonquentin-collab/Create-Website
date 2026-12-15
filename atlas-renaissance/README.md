@@ -5,6 +5,10 @@ Carte interactive de 41 œuvres de la Renaissance (Italie et Nord), avec frise c
 d'analyse (composition, lumière, regards et gestes), jeu, trois niveaux de lecture (Découverte, Approfondi,
 Expert) et dossier technique par œuvre. Chaque paragraphe cite ses sources.
 
+Un **parcours guidé** de treize tableaux, de Masaccio à Bruegel, se lit en faisant défiler la page : la carte et la frise
+avancent avec les étapes. Chaque œuvre a son adresse (`#joconde`, `#cene`…) : un lien direct ouvre sa fiche. Sur
+téléphone, les filtres se replient derrière un bouton qui résume le filtre actif.
+
 En ligne : https://bonquentin-collab.github.io/Create-Website/atlas-renaissance/
 
 ## Fichiers
