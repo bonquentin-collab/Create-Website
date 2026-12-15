@@ -4,6 +4,7 @@ import { fichesNiches, mythes, citationsTextes, donneesTaux } from "./ui/pedagog
 import { monterSimulateur } from "./ui/simulateur.js";
 import { monterRecettes } from "./ui/recettes.js";
 import { monterPartage } from "./ui/partage.js";
+import { recitAccroche } from "./ui/recit-accroche.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -56,7 +57,8 @@ function navigation() {
   maj();
 }
 
-carreaux($("carreaux"), $("carreaux-legende"));
+const mur = carreaux($("carreaux"), $("carreaux-legende"));
+recitAccroche($("accroche"), $("accroche-etapes"), mur.afficher);
 fichesNiches($("niches"));
 mythes($("mythes"));
 citationsTextes();

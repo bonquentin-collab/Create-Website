@@ -31,7 +31,7 @@
 
 <main id="haut">
   <!-- 1. Accroche -->
-  <div class="accroche bande">
+  <div class="accroche bande" id="accroche">
     <div class="cadre">
       <div>
         <h1><span class="an">8&nbsp;600 milliards d'euros</span> vont changer de mains d'ici 2040</h1>
@@ -40,6 +40,7 @@
           <a class="btn" href="#decider">Construire ma réforme</a>
           <a class="btn" href="#engager">Soutenir la campagne</a>
         </div>
+        <ol class="pas-recits" id="accroche-etapes" hidden></ol>
       </div>
       <figure class="mur" style="margin:0">
         <div class="carreaux" id="carreaux" role="img"></div>
@@ -49,7 +50,7 @@
         </div>
         <div class="legende" id="carreaux-legende">
           <span data-groupe="haut"><i style="background:var(--encre)"></i><span id="carreaux-nom">Patrimoine des 10 % les plus riches</span></span>
-          <span data-groupe="bas"><i style="background:var(--contexte)"></i>Reste de la population</span>
+          <span data-groupe="bas"><i style="background:var(--contexte)"></i><span class="reste">Reste de la population</span></span>
         </div>
         <figcaption>
           <p class="source" id="carreaux-note"></p>
