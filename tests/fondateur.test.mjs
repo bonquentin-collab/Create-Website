@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { creerTable, lever, cascade, part, total, preferencesTotales } from '../fondateur/js/captable.js';
 import { nouvellePartie, partVous } from '../fondateur/js/etat.js';
-import { piocher, jouer, decrypter } from '../fondateur/js/moteur.js';
+import { piocher, jouer, decrypter, genererOffres } from '../fondateur/js/moteur.js';
 import { contenus } from '../fondateur/js/contenus/fr/index.js';
 import { LEXIQUE } from '../fondateur/js/contenus/fr/lexique.js';
 
@@ -132,5 +132,22 @@ test('300 parties jouées au hasard : aucune erreur, chaque partie se termine', 
     const somme = e.fin.cascade.reduce((t, d) => t + d.montant, 0);
     proche(somme, e.fin.prix, 1);
     assert.ok(total(e.table) > 0);
+  }
+});
+
+test("décomposition d'une levée : les marches mènent exactement à la part finale", () => {
+  for (let graine = 1; graine <= 40; graine++) {
+    let x = graine;
+    const rng = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+    const e = nouvellePartie();
+    contenus.debut(e);
+    e.notes.push({ id: 'gerard', nom: 'Gérard & co (BSA AIR)', montant: 200_000, decote: 0.2, plafondValo: 2_000_000 });
+    e.mrr = 20_000 + rng() * 60_000;
+    const o = genererOffres(e, contenus.cadre, rng)[0];
+    const d = decrypter(e, o);
+    const somme = d.escalier.marches.reduce((s, m) => s + m.delta, d.escalier.avant);
+    assert.ok(Math.abs(somme - d.apres) < 1e-9, `graine ${graine}`);
+    assert.ok(Math.abs(d.escalier.naive - d.partNaive) < 1e-9);
+    assert.ok(d.escalier.marches.some((m) => m.cle === 'conversion' && m.delta < 0));
   }
 });

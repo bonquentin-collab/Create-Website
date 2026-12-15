@@ -159,3 +159,81 @@ button.terme { border: 0; background: none; padding: 0; font: inherit; color: in
   .partage-fin { grid-template-columns: 1fr; justify-items: start; }
   .partage-fin img { width: 120px; }
 }
+
+/* ───────── Ambiance : feutre de la table, lumière de lampe ───────── */
+body {
+  background-color: var(--bureau);
+  background-image:
+    radial-gradient(ellipse 70% 55% at 42% 38%, rgba(255, 255, 255, .07), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, rgba(5, 8, 35, .45)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+.calendrier strong { display: block; }
+.choc .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.choc .actions .outil.discret { color: var(--encre); border-color: var(--trait); }
+
+/* ───────── Effets ───────── */
+.effets-calque { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+.flotte { position: fixed; font: 800 18px/1 var(--titre); padding: 4px 8px; border-radius: 999px; background: var(--papier); color: var(--encre);
+  box-shadow: 0 6px 14px rgba(5, 8, 35, .35); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.flotte.hausse { background: #3fd6a0; }
+.flotte.baisse { background: #ff6b54; color: #fff; }
+.flotte.fort { font-size: 22px; padding: 6px 11px; background: var(--stabilo-rose); color: var(--encre); }
+.billet { position: fixed; width: 34px; height: 18px; border-radius: 3px; background: linear-gradient(135deg, #8fd8a8, #4fae79);
+  border: 1.5px solid #2f7d55; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35); }
+.billet::after { content: "€"; position: absolute; inset: 0; display: grid; place-items: center; font: 800 11px/1 var(--titre); color: #1d5a3b; }
+
+.tampon {
+  position: absolute; left: 50%; top: 44%; z-index: 3; pointer-events: none;
+  font: 800 44px/1 var(--titre); letter-spacing: .06em; text-transform: uppercase; font-variation-settings: "wdth" 80;
+  padding: 10px 20px 12px; border: 5px solid currentColor; border-radius: 10px; white-space: nowrap;
+  mix-blend-mode: multiply; opacity: 0;
+  -webkit-mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgba(0, 0, 0, .75) 61%, #000 75%);
+          mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgba(0, 0, 0, .75) 61%, #000 75%);
+}
+.tampon.oui { color: var(--signer); }
+.tampon.non { color: var(--refuser); }
+
+/* ───────── Le choc de dilution ───────── */
+.choc-sur { font: 700 13px/1.2 var(--titre); letter-spacing: .08em; text-transform: uppercase; color: var(--encre-douce); margin: 0 0 6px; }
+.choc h2 { font: 800 34px/1.05 var(--titre); letter-spacing: -.02em; font-variation-settings: "wdth" 85; }
+.choc-chiffres { display: flex; align-items: baseline; gap: 14px; margin: 10px 0 8px; font: 800 52px/1 var(--titre); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.choc-chiffres .de { color: var(--encre-douce); font-size: 32px; }
+.choc-chiffres .fleche { color: var(--encre-douce); font-size: 30px; }
+.choc-chiffres .a { background: var(--stabilo-rose); padding: 0 10px; border-radius: 8px; }
+.escalier { display: block; margin: 8px 0 18px; overflow: visible; }
+.escalier text { font: 600 12px var(--titre); fill: var(--encre-douce); }
+.escalier .grille { stroke: var(--trait); }
+.escalier .val { font: 800 14px var(--titre); fill: var(--encre); }
+.escalier .nom { font: 700 12.5px var(--titre); fill: var(--encre); }
+.escalier .lien { stroke: var(--encre-douce); stroke-dasharray: 3 3; }
+.escalier .pleine rect { fill: var(--galette); stroke: var(--galette-bord); stroke-width: 1.5; transform-origin: 50% 100% !important; }
+.escalier .attendue rect { fill: var(--part-inv); }
+.escalier .cachee rect { fill: url(#hachures); stroke: var(--encre); stroke-width: 1.5; }
+.escalier .promis path { stroke: var(--signer); stroke-width: 2; stroke-dasharray: 7 5; }
+.escalier .promis text { fill: var(--signer); font-weight: 800; }
+.escalier .marche { animation: marche .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 320ms + 200ms); }
+.escalier .marche rect { transform-box: fill-box; transform-origin: 50% 0; animation: descendre .55s cubic-bezier(.3, .9, .3, 1.15) both; animation-delay: calc(var(--i) * 320ms + 200ms); }
+.escalier .promis { animation: marche .5s ease both; animation-delay: .5s; }
+@keyframes marche { from { opacity: 0; } }
+@keyframes descendre { from { transform: scaleY(0); } }
+.choc-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.choc-etapes li { display: grid; grid-template-columns: 18px 1fr; gap: 12px; align-items: start; }
+.choc-etapes h3 { font: 800 17px/1.25 var(--titre); margin: 0 0 4px; }
+.pastille-marche { width: 18px; height: 18px; border-radius: 4px; margin-top: 2px; }
+.pastille-marche.attendue { background: var(--part-inv); }
+.pastille-marche.cachee { background: repeating-linear-gradient(45deg, var(--stabilo-rose) 0 4px, #c56b98 4px 6px); }
+.pastille-marche.pleine { background: var(--galette); }
+.choc .formule { margin: 8px 0 6px; }
+
+@media (max-width: 900px) {
+  .choc h2 { font-size: 26px; }
+  .choc-chiffres { font-size: 40px; }
+  .tampon { font-size: 34px; }
+}
+@media (max-width: 600px) {
+  .escalier text { font-size: 13px; }
+  .escalier .val { font-size: 15px; }
+  .escalier .nom { font-size: 13.5px; }
+}
