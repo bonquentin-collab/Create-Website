@@ -66,25 +66,35 @@ function source(conteneur, html) {
   p.innerHTML = html;
 }
 
-// Accroche : 500 carrés pour tout le patrimoine des ménages ; la bascule montre la part des 10 % les plus riches
-// ou des 50 % les moins riches (WID).
+// Accroche : 500 carrés pour tout le patrimoine des ménages. Vues : la part des 10 % les plus riches, celle des
+// 50 % les moins riches (WID) et, pour le récit au défilement, l'équivalent des 8 600 Md€ transmis d'ici 2040.
+// Renvoie afficher(id) pour que le récit change de vue.
 export function carreaux(grille, legende) {
   const { wid } = patrimoine;
+  const partTransmise = (100 * flux.total) / patrimoine.total;
   const vues = {
-    d10: { nom: "Patrimoine des 10 % les plus riches", part: wid.top10,
+    transmis: { nom: `${nombre(Math.round(flux.total / 100) * 100)}\u00a0Md€ transmis d'ici 2040`, reste: "Reste du patrimoine actuel",
+      couleur: "var(--vert)", part: partTransmise,
+      note: (p) => `Flux 2026-2040 en euros courants (Fondation Jean-Jaurès, 2024, d'après le CAE), rapporté au patrimoine des ménages (${nombre(patrimoine.total)}\u00a0Md€, BCE et Banque de France, ${patrimoine.periode}) : ${nombre(p)}\u00a0%.` },
+    d10: { nom: "Patrimoine des 10 % les plus riches", reste: "Reste de la population", part: wid.top10,
       note: (p) => `En France, les 10 % les plus riches détiennent ${nombre(p)} % du patrimoine (World Inequality Database, ${wid.annee}).` },
-    b50: { nom: "Patrimoine des 50 % les moins riches", part: wid.bas50,
+    b50: { nom: "Patrimoine des 50 % les moins riches", reste: "Reste de la population", part: wid.bas50,
       note: (p) => `En France, les 50 % les moins riches détiennent ${nombre(p, 1)} % du patrimoine (World Inequality Database, ${wid.annee}).` },
   };
   grille.innerHTML = Array.from({ length: 500 }, (_, i) => `<span style="--i:${i}"></span>`).join("");
   const cases = [...grille.children];
+  const pastille = legende.querySelector('[data-groupe="haut"] i');
+  const reste = legende.querySelector('[data-groupe="bas"] .reste');
   const afficher = (id) => {
     const v = vues[id];
     const n = Math.round((500 * v.part) / 100);
-    cases.forEach((c, i) => { c.dataset.groupe = (id === "b50" ? i >= 500 - n : i < n) ? "haut" : "bas"; });
+    grille.dataset.vue = id;
+    cases.forEach((c, i) => { const g = (id === "b50" ? i >= 500 - n : i < n) ? "haut" : "bas"; if (c.dataset.groupe !== g) c.dataset.groupe = g; });
+    pastille.style.background = v.couleur || "var(--encre)";
+    if (reste) reste.textContent = v.reste;
     document.getElementById("carreaux-nom").textContent = v.nom;
     document.getElementById("carreaux-note").textContent = v.note(v.part);
-    grille.setAttribute("aria-label", `500 carrés pour tout le patrimoine des ménages : ${n} pour ${v.nom.replace("Patrimoine des ", "les ")}, ${500 - n} pour le reste de la population.`);
+    grille.setAttribute("aria-label", `500 carrés pour tout le patrimoine des ménages : ${n} pour ${v.nom.replace("Patrimoine des ", "les ")}, ${500 - n} pour le reste.`);
     document.querySelectorAll(".bascule button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vue === id)));
   };
   document.querySelectorAll(".bascule button").forEach((b) => b.addEventListener("click", () => afficher(b.dataset.vue)));
@@ -95,6 +105,7 @@ export function carreaux(grille, legende) {
     zone.addEventListener("pointerleave", () => estomper(null));
   }
   requestAnimationFrame(() => grille.classList.add("anime"));
+  return { afficher, vues };
 }
 
 // Part de la population et part du patrimoine (WID) : le 1 %, les 9 % suivants, les 90 % restants.
@@ -170,7 +181,7 @@ export function graphiqueFlux(conteneur) {
     zone.addEventListener("pointerenter", () => {
       barre.style.opacity = 0.75;
       const [px, py] = versPixels(s, conteneur, x + bw / 2, y(val));
-      info.montrer(px, py, `<b>${an}</b> : ${nombre(val)} Md€ transmis`);
+      info.montrer(px, py, `<b>${an}</b> : ${nombre(val)}\u00a0Md€ transmis`);
     });
     zone.addEventListener("pointerleave", () => { barre.style.opacity = 1; info.cacher(); });
     if ((W > 420 && (i + 1) % 5 === 0) || extreme) el("text", { x: x + bw / 2, y: b + 18, "text-anchor": "middle" }, s, an);
@@ -304,7 +315,7 @@ export function graphiqueRecettes(conteneur, r) {
     const zone = el("rect", { x: g + i * pas, y: h, width: pas, height: b - h, fill: "transparent" }, s);
     zone.addEventListener("pointerenter", () => {
       const [px, py] = versPixels(s, conteneur, x + bw / 2, y(a + Math.max(0, sup)));
-      info.montrer(px, py, `<b>${an}</b> : ${nombre(a, 1)} Md€ actuels, ${sup >= 0 ? "+" : "−"}${nombre(Math.abs(sup), 1)} Md€`);
+      info.montrer(px, py, `<b>${an}</b> : ${nombre(a, 1)}\u00a0Md€ actuels, ${sup >= 0 ? "+" : "−"}${nombre(Math.abs(sup), 1)}\u00a0Md€`);
     });
     zone.addEventListener("pointerleave", () => info.cacher());
   });
