@@ -104,3 +104,58 @@ button.terme { border: 0; background: none; padding: 0; font: inherit; color: in
   #btn-journal, #btn-lexique, #btn-prof { flex: 1; }
   .entete { row-gap: 10px; }
 }
+
+/* ───────── Pioche, carte illustrée et glisser ───────── */
+/* Deux feuilles sous la carte : la pioche d'où monte la suivante. */
+.pioche { position: relative; width: min(440px, 100%); display: grid; isolation: isolate; }
+.pioche::before, .pioche::after {
+  content: ""; position: absolute; inset: 8px 8px -8px; border-radius: 14px;
+  background: #dcded4; box-shadow: 0 6px 16px rgba(10, 14, 50, .25);
+}
+.pioche::after { inset: 16px 18px -16px; background: #c3c6bc; z-index: -1; }
+.pioche .carte { z-index: 1; width: 100%; transform-origin: 50% 130%; }
+
+/* Les cartes de récit portent le portrait en grand, en pied de carte. */
+.carte .illustration {
+  margin: auto -26px -22px; padding: 18px 0 0; display: grid; place-items: end center; min-height: 150px;
+  background: radial-gradient(ellipse 60% 85% at 50% 100%, var(--papier-2) 0 70%, transparent 71%); border-radius: 0 0 14px 14px;
+  pointer-events: none;
+}
+.carte .illustration .portrait { display: block; }
+.carte.info .illustration { background: radial-gradient(ellipse 60% 85% at 50% 100%, var(--papier) 0 70%, transparent 71%); }
+
+/* Bandeau du choix : son libellé et les jauges qu'il touchera. */
+.carte .bandeau-choix { display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+.carte .bandeau-choix.droite { align-items: flex-end; }
+.bandeau-choix .effets { display: flex; gap: 6px; }
+.bandeau-choix .effet { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+.bandeau-choix .effet .icone { width: 16px; height: 16px; color: var(--papier); }
+.bandeau-choix .effet.fort { width: 32px; height: 32px; background: rgba(255, 255, 255, .34); }
+.bandeau-choix .effet.fort .icone { width: 20px; height: 20px; }
+.bandeau-choix .effet.part { font: 800 15px/1 var(--titre); color: var(--encre); background: var(--stabilo-rose); }
+
+.carte.arrivee { animation: arrivee .34s cubic-bezier(.2, .8, .2, 1); }
+@keyframes arrivee { from { transform: translateY(18px) scale(.94); opacity: .5; } }
+.carte.penche { transition: transform .22s ease; }
+.carte.rebond { transition: transform .42s cubic-bezier(.34, 1.56, .64, 1); }
+.carte.pret { box-shadow: var(--ombre), 0 0 0 3px var(--stabilo); }
+.carte.sortie-anim { transition: transform .3s cubic-bezier(.4, 0, 1, 1), opacity .3s ease; }
+
+/* Pendant le geste, les jauges concernées s'allument nettement. */
+.jauges .jauge, .jauges .jauge-galette { transition: transform .15s ease; }
+.jauges.apercu-actif .jauge:has(.apercu.on) { transform: translateY(-3px); }
+.jauges.apercu-actif .jauge:has(.apercu.on) .tube { box-shadow: 0 0 0 3px var(--stabilo); }
+.jauges.apercu-actif .jauge:has(.apercu.on.petit) .tube { box-shadow: 0 0 0 2px var(--sur-bureau-doux); }
+
+/* Partage du résultat en fin de partie */
+.partage-fin { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; margin-top: 26px; padding: 18px; background: var(--papier-2); border-radius: 12px; }
+.partage-fin img { width: 140px; height: auto; border-radius: 8px; box-shadow: 0 6px 18px rgba(10, 14, 50, .25); }
+.partage-fin .actions { margin: 0; }
+.partage-fin button:disabled { opacity: .5; cursor: progress; }
+
+@media (max-width: 900px) {
+  .carte .illustration { margin: auto -20px -18px; min-height: 118px; }
+  .carte .illustration .portrait { width: 104px; height: 104px; }
+  .partage-fin { grid-template-columns: 1fr; justify-items: start; }
+  .partage-fin img { width: 120px; }
+}

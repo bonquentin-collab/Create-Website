@@ -8,6 +8,7 @@ import { euros, eurosPrecis, pct, nombre, mois } from './contenus/fr/format.js';
 import { portrait } from './portraits.js';
 import { ICONES } from './icones.js';
 import { galette } from './galette.js';
+import { resultat, dessinerResultat, partager, telecharger } from './partage.js';
 
 const $ = (id) => document.getElementById(id);
 const stock = {
@@ -21,6 +22,9 @@ let carte;
 let prof = stock.lire('dilution-prof') === '1';
 let occupe = false;
 let derniereEntreeVue = 0;
+// Aperçus des deux choix de la carte en cours : calculés une fois par carte, pas à chaque mouvement du doigt.
+let apercus = {};
+const apercuDe = (cote) => (apercus[cote] ??= apercu(e, carte, cote));
 
 const points = (x) => `${x > 0 ? '+' : '−'}${pct(Math.abs(x)).replace(' %', '')} pt`;
 const texteRiche = (t) => (typeof t === 'function' ? t(e) : t ?? '')
@@ -80,8 +84,9 @@ function rendreJauges() {
 function montrerApercu(cote) {
   const zone = $('jauges');
   zone.querySelectorAll('.apercu').forEach((a) => a.classList.remove('on', 'petit'));
+  zone.classList.toggle('apercu-actif', !!cote);
   if (!cote || !carte) return;
-  const a = apercu(e, carte, cote);
+  const a = apercuDe(cote);
   for (const [k] of NOMS_JAUGES) {
     if (!a[k]) continue;
     const dot = zone.querySelector(`[data-jauge="${k}"] .apercu`);
@@ -90,6 +95,17 @@ function montrerApercu(cote) {
   }
   const montrerPart = a.part || (prof && (Math.abs(a.partReelle) > 0.0005 || a.differee));
   if (montrerPart) $('galette').querySelector('.apercu').classList.add('on');
+}
+
+// Les jauges touchées par un choix, en petites icônes dans le bandeau de la carte : on les voit sous le doigt,
+// sans lever les yeux vers les jauges. Comme les points, elles disent ce qui bouge, pas dans quel sens.
+function effetsChoix(cote) {
+  if (!carte || (carte.info && cote === 'gauche')) return '';
+  const a = apercuDe(cote);
+  const montrerPart = a.part || (prof && (Math.abs(a.partReelle) > 0.0005 || a.differee));
+  const icones = NOMS_JAUGES.filter(([k]) => a[k]).map(([k, n]) => `<span class="effet${a[k] === 2 ? ' fort' : ''}" title="${n}">${ICONES[k]}</span>`);
+  if (montrerPart) icones.push('<span class="effet fort part" title="Votre part">%</span>');
+  return icones.length ? `<span class="effets">${icones.join('')}</span>` : '';
 }
 
 // ───────── Colonne de droite ─────────
@@ -159,17 +175,22 @@ function rendre() {
   rendreTable();
   if (!carte) return;
   const r = contenus.roles[carte.qui] ?? contenus.roles.marche;
-  $('qui').innerHTML = `${portrait(carte.qui, 58)}<div><strong>${r.nom}</strong><span>${r.role}</span></div>`;
+  // Les cartes de récit portent le portrait en grand ; les term sheets et offres de rachat restent des documents.
+  const illustree = carte.type !== 'offre' && carte.type !== 'sortie';
+  $('qui').innerHTML = `${illustree ? '' : portrait(carte.qui, 58)}<div><strong>${r.nom}</strong><span>${r.role}</span></div>`;
+  apercus = {};
   const el = $('carte');
-  // La nouvelle carte apparaît directement au centre, sans revenir de là où l'ancienne est partie.
-  el.className = `carte sans-transition${carte.info ? ' info' : ''}`;
+  // La nouvelle carte monte de la pioche, sans revenir de là où l'ancienne est partie.
+  el.className = `carte sans-transition${carte.info ? ' info' : ''}${illustree ? ' illustree' : ''}`;
   el.style.transform = '';
   el.style.opacity = '';
   void el.offsetWidth;
   el.classList.remove('sans-transition');
+  if (!reduit) el.classList.add('arrivee');
   const g = libelle(carte.g.label);
   const d = libelle(carte.d.label);
-  el.innerHTML = `<div class="bandeau-choix gauche">${g}</div><div class="bandeau-choix droite">${d}</div><div class="contenu">${corpsCarte()}</div>`;
+  el.innerHTML = `<div class="bandeau-choix gauche"><span>${g}</span>${effetsChoix('gauche')}</div><div class="bandeau-choix droite"><span>${d}</span>${effetsChoix('droite')}</div>
+    <div class="contenu">${corpsCarte()}</div>${illustree ? `<div class="illustration">${portrait(carte.qui, 132)}</div>` : ''}`;
   $('btn-g').innerHTML = carte.info ? '' : `<kbd>←</kbd> ${g}`;
   $('btn-d').innerHTML = carte.info ? `${d} <kbd>→</kbd>` : `${d} <kbd>→</kbd>`;
   $('btn-g').hidden = !!carte.info;
@@ -197,53 +218,114 @@ function rendrePourquoi() {
 
 // ───────── Choisir ─────────
 
-function choisir(cote) {
+function choisir(cote, vitesse = 0) {
   if (occupe || !carte || e.fin) return;
   if (carte.info) cote = 'droite';
   occupe = true;
   const el = $('carte');
   const sens = cote === 'gauche' ? -1 : 1;
+  el.classList.remove('arrivee', 'penche', 'pret');
   el.classList.add('sortie-anim');
-  el.style.transform = `translateX(${sens * 520}px) rotate(${sens * 18}deg)`;
+  // Lancée fort, la carte part plus vite.
+  el.style.transitionDuration = vitesse > 1.2 ? '.18s' : '';
+  el.style.transform = `translateX(${sens * Math.max(560, innerWidth * 0.7)}px) translateY(40px) rotate(${sens * 24}deg)`;
   el.style.opacity = '0';
   setTimeout(() => {
     el.classList.remove('sortie-anim');
+    el.style.transitionDuration = '';
     jouer(e, carte, cote, Math.random);
     suivante();
-  }, reduit ? 0 : 260);
+  }, reduit ? 0 : vitesse > 1.2 ? 170 : 260);
 }
 
+// Glisser : la carte suit le doigt (une écriture par image), penche autour d'un pivot sous la carte, annonce le choix
+// et ses effets dès qu'on s'écarte, et se décide au-delà d'un seuil ou sur un geste vif. Relâchée avant, elle revient
+// avec un léger rebond. À la souris, survoler un bord de la carte la penche déjà de ce côté.
+const SEUIL = 110;
 function brancherGlisser() {
   const el = $('carte');
   let x0 = null;
   let dx = 0;
+  let image = 0;
+  let pret = false;
+  let traces = [];
+  let penche = null;
+
+  const bandeaux = (v) => {
+    const g = el.querySelector('.bandeau-choix.gauche');
+    const d = el.querySelector('.bandeau-choix.droite');
+    if (!g || !d) return;
+    g.style.opacity = v < 0 ? Math.min(1, -v / SEUIL) : 0;
+    d.style.opacity = v > 0 ? Math.min(1, v / SEUIL) : 0;
+  };
+  const dessiner = () => {
+    image = 0;
+    el.style.transform = `translateX(${dx}px) translateY(${Math.abs(dx) * 0.06}px) rotate(${dx / 16}deg)`;
+    bandeaux(dx);
+    const cote = Math.abs(dx) > 24 ? (dx < 0 ? 'gauche' : 'droite') : null;
+    montrerApercu(cote);
+    const p = Math.abs(dx) > SEUIL;
+    if (p !== pret) {
+      pret = p;
+      el.classList.toggle('pret', p);
+      if (p) navigator.vibrate?.(8);
+    }
+  };
+  const relacher = () => {
+    el.style.transform = '';
+    bandeaux(0);
+    el.classList.remove('pret');
+    pret = false;
+    montrerApercu(null);
+  };
+
   el.addEventListener('pointerdown', (ev) => {
     if (occupe || ev.target.closest('button') || ev.button > 0) return;
-    x0 = ev.clientX; dx = 0;
+    x0 = ev.clientX; dx = 0; traces = [[ev.timeStamp, ev.clientX]];
+    penche = null;
     el.setPointerCapture(ev.pointerId);
+    el.classList.remove('arrivee', 'penche');
     el.classList.add('drag');
   });
   el.addEventListener('pointermove', (ev) => {
-    if (x0 === null) return;
+    if (x0 === null) {
+      // Survol à la souris : pencher la carte vers le bord survolé, et montrer ce choix.
+      if (ev.pointerType !== 'mouse' || occupe || reduit) return;
+      const r = el.getBoundingClientRect();
+      const f = (ev.clientX - r.left) / r.width;
+      const cote = f < 0.3 && !carte?.info ? 'gauche' : f > 0.7 ? 'droite' : null;
+      if (cote === penche) return;
+      penche = cote;
+      el.classList.toggle('penche', !!cote);
+      el.style.transform = cote ? `rotate(${cote === 'gauche' ? -2.5 : 2.5}deg)` : '';
+      bandeaux(cote ? (cote === 'gauche' ? -0.75 : 0.75) * SEUIL : 0);
+      montrerApercu(cote);
+      return;
+    }
     dx = ev.clientX - x0;
     if (carte?.info) dx = Math.max(0, dx);
-    el.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
-    const g = el.querySelector('.bandeau-choix.gauche');
-    const d = el.querySelector('.bandeau-choix.droite');
-    g.style.opacity = dx < 0 ? Math.min(0.95, -dx / 90) : 0;
-    d.style.opacity = dx > 0 ? Math.min(0.95, dx / 90) : 0;
-    montrerApercu(Math.abs(dx) > 24 ? (dx < 0 ? 'gauche' : 'droite') : null);
+    traces.push([ev.timeStamp, ev.clientX]);
+    if (traces.length > 6) traces.shift();
+    if (!image) image = requestAnimationFrame(dessiner);
+  });
+  el.addEventListener('pointerleave', () => {
+    if (x0 !== null || !penche) return;
+    penche = null;
+    el.classList.remove('penche');
+    relacher();
   });
   const fin = () => {
     if (x0 === null) return;
     x0 = null;
+    if (image) { cancelAnimationFrame(image); image = 0; }
     el.classList.remove('drag');
-    if (Math.abs(dx) > 110) choisir(dx < 0 ? 'gauche' : 'droite');
-    else {
-      el.style.transform = '';
-      el.querySelectorAll('.bandeau-choix').forEach((b) => { b.style.opacity = 0; });
-      montrerApercu(null);
-    }
+    // Vitesse sur les derniers mouvements (px/ms) : un geste vif suffit, même court.
+    const [t0, xa] = traces[0];
+    const [t1, xb] = traces[traces.length - 1];
+    const vitesse = t1 > t0 ? (xb - xa) / (t1 - t0) : 0;
+    const vif = Math.abs(vitesse) > 0.6 && Math.abs(dx) > 40 && Math.sign(vitesse) === Math.sign(dx);
+    if (Math.abs(dx) > SEUIL || vif) choisir(dx < 0 ? 'gauche' : 'droite', Math.abs(vitesse));
+    else { el.classList.add('rebond'); relacher(); setTimeout(() => el.classList.remove('rebond'), 450); }
   };
   el.addEventListener('pointerup', fin);
   el.addEventListener('pointercancel', fin);
@@ -400,8 +482,35 @@ function afficherFin() {
         <div class="ligne"><span>${x.id === 'vous' ? '<b>Vous</b>' : x.nom}</span><i class="barre ${x.id === 'vous' ? 'vous' : x.categorie === 'esop' ? 'esop' : ''}" style="width:${Math.max(2, (x.montant / max) * 100)}%;${x.categorie === 'fondateur' && x.id !== 'vous' ? 'background:var(--galette-2)' : ''}"></i><span class="val">${euros(x.montant)}</span>${x.mode !== 'ordinaire' ? `<span class="mode">${x.mode}</span>` : ''}</div>`).join('')}</div>` : `<h3>La table au moment de la fin</h3>${tableauCascade(0).replace(/<th>Mode<\/th><th>Touche<\/th>/, '<th>Mode</th><th>Touche</th>')}`}</div>
     </div>
     <div class="clauses"><h3>Ce que vous avez signé</h3>${clauses.length ? `<ul>${clauses.map((j) => `<li>Mois ${j.mois} : ${j.titre}</li>`).join('')}</ul>` : '<p>Rien du tout. Prudent.</p>'}</div>
+    <div class="partage-fin"><img id="image-resultat" alt="" width="216" height="270" hidden>
+      <div><h3>Partager votre résultat</h3><p class="note">Une image avec votre part finale et ce que vous avez touché. Rien n'est envoyé sans vous.</p>
+      <p class="actions" style="margin-top:12px"><button class="bouton-plein" type="button" data-action="partager" disabled>Partager mon résultat</button><button class="outil discret" type="button" data-action="telecharger" disabled>Télécharger l'image</button></p>
+      <p class="note" id="partage-etat" aria-live="polite"></p></div></div>
     <p class="actions"><button class="bouton-plein" type="button" data-action="rejouer">Rejouer</button><button class="outil discret" type="button" data-action="journal">Ouvrir le journal complet</button></p>
   </div>`, { large: true });
+  preparerPartage(pctVous);
+}
+
+// L'image de résultat est dessinée dès l'écran de fin, pour que « Partager » réponde tout de suite au clic
+// (les navigateurs n'acceptent le partage que pendant le geste de l'utilisateur).
+let imageFin = null;
+async function preparerPartage(part) {
+  imageFin = null;
+  const r = resultat(e, e.fin, part);
+  const vars = getComputedStyle(document.documentElement);
+  const teinte = (nom) => vars.getPropertyValue(nom).trim();
+  const T = totalActions();
+  const couleurPart = (d) => teinte(d.id === 'vous' ? '--galette' : d.categorie === 'fondateur' ? '--galette-2' : d.categorie === 'esop' ? '--part-esop' : '--part-inv');
+  const parts = ordreTable().map((d) => ({ pct: d.actions / T, couleur: couleurPart(d) }));
+  const blob = await dessinerResultat(r, parts);
+  if (!blob || !e.fin) return;
+  imageFin = { blob, r };
+  const img = $('image-resultat');
+  if (!img) return;
+  img.src = URL.createObjectURL(blob);
+  img.alt = `${r.titre}. ${r.issue}`;
+  img.hidden = false;
+  document.querySelectorAll('[data-action="partager"],[data-action="telecharger"]').forEach((b) => { b.disabled = false; });
 }
 
 // ───────── Délégation des clics ─────────
@@ -420,6 +529,9 @@ document.addEventListener('click', (ev) => {
   else if (t.dataset.action === 'calcul') ouvrirCalcul(carte.calcul, { titre: 'Le calcul de cette levée', mois: e.mois });
   else if (t.dataset.action === 'journal') ouvrirJournal();
   else if (t.dataset.action === 'rejouer') { $('fenetre').close(); demarrer(); }
+  else if (t.dataset.action === 'partager' && imageFin) {
+    partager(imageFin.blob, imageFin.r).then((r) => { const z = $('partage-etat'); if (z) z.textContent = r === 'telecharge' ? "Image téléchargée : ajoutez-la à votre message." : ''; });
+  } else if (t.dataset.action === 'telecharger' && imageFin) telecharger(imageFin.blob);
 });
 document.addEventListener('keydown', (ev) => {
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.film .point, .pourquoi .lien')) { ev.preventDefault(); ev.target.click(); }
@@ -443,4 +555,4 @@ brancherGlisser();
 demarrer();
 
 // Accès pour les tests de bout en bout.
-window.__dilution = { etat: () => e, carte: () => carte, choisir };
+window.__dilution = { etat: () => e, carte: () => carte, choisir, image: () => imageFin };

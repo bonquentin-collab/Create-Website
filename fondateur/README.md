@@ -20,7 +20,12 @@ En ligne : https://bonquentin-collab.github.io/Create-Website/fondateur/
   - « Pourquoi ? » sous la carte et le journal : chaque variation de votre part avec son explication ;
   - le lexique : définition simple, exemple chiffré et piège pour chaque terme, cliquable depuis les cartes ;
   - le mode prof : surligne les clauses piégeuses et signale toute la dilution, même différée ;
-  - l'écran de fin : ce que vous pensiez toucher, ce que vous touchez, le film de la dilution et la cascade.
+  - l'écran de fin : ce que vous pensiez toucher, ce que vous touchez, le film de la dilution et la cascade, avec une
+    image de résultat à partager (« J'ai fini avec 12,4 % de ma boîte »), dessinée dans le navigateur.
+- **Le geste** : la carte suit le doigt ou la souris et penche ; son bandeau annonce le choix et les jauges qu'il
+  touchera (sans dire dans quel sens). Au-delà du seuil, la carte s'entoure de jaune ; un geste vif suffit. Relâchée
+  avant, elle revient avec un rebond. À la souris, survoler un bord de la carte la penche déjà de ce côté. Les cartes de
+  récit portent le portrait du personnage en grand ; la suivante monte de la pioche.
 
 ## Fichiers
 
@@ -34,6 +39,7 @@ En ligne : https://bonquentin-collab.github.io/Create-Website/fondateur/
 | `js/cadres/` | cadres nationaux (`fr.js`) : noms des instruments, usages, financements locaux |
 | `js/contenus/fr/` | cartes, personnages, textes, lexique et mise en forme en français |
 | `js/ui.js` | interface : rendu, glisser, fenêtres pédagogiques |
+| `js/partage.js` | image de résultat de fin de partie et partage (natif sur téléphone, sinon téléchargement) |
 | `js/portraits.js`, `js/galette.js`, `js/icones.js` | dessins en SVG |
 | `maquettes/` | maquettes d'intention (HTML et captures) |
 
