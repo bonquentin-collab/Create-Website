@@ -81,9 +81,10 @@ export function lever(table, o) {
       const C = nouvelles;
       nouveauPrix = (d.pref.prixConv * (A + B)) / (A + C);
     }
+    const prixAvant = d.pref.prixConv;
     d.pref.prixConv = nouveauPrix;
     d.actions = d.pref.investi / nouveauPrix;
-    ajustements.push({ id: d.id, nom: d.nom, actionsAjoutees: d.actions - avant, mode: d.pref.antiDilution });
+    ajustements.push({ id: d.id, nom: d.nom, actionsAjoutees: d.actions - avant, mode: d.pref.antiDilution, prixAvant, prixApres: nouveauPrix });
   }
 
   // Conversion des BSA AIR : au plus bas entre le prix décoté et le prix plafond.

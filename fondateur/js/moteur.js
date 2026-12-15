@@ -316,7 +316,30 @@ export function decrypter(e, o) {
     }),
     ajustements: r.ajustements,
     partInvestisseur: part(r.table, o.id),
+    escalier: decomposer(e, o),
     scenarios,
+  };
+}
+
+// D'où vient la baisse de votre part, mécanisme par mécanisme : on rejoue la levée en ajoutant les clauses une à une.
+// 1. l'argent du nouveau fonds seul (la règle de trois) ; 2. le pool BSPCE ; 3. l'anti-dilution des fonds déjà là ;
+// 4. la conversion des BSA AIR. La somme des marches donne exactement la part finale.
+export function decomposer(e, o) {
+  const sansAntiDilution = copie(e.table).map((d) => (d.pref ? { ...d, pref: { ...d.pref, antiDilution: 'aucune' } } : d));
+  const apres = (table, opts) => part(lever(table, { ...o, ...opts }).table, 'vous');
+  const avant = partVous(e);
+  const naive = apres(sansAntiDilution, { poolCible: 0, notes: [] });
+  const avecPool = apres(sansAntiDilution, { notes: [] });
+  const avecAD = apres(e.table, { notes: [] });
+  const fin = apres(e.table, { notes: e.notes });
+  return {
+    avant, naive, apres: fin,
+    marches: [
+      { cle: 'investisseur', delta: naive - avant, attendue: true },
+      { cle: 'pool', delta: avecPool - naive },
+      { cle: 'antiDilution', delta: avecAD - avecPool },
+      { cle: 'conversion', delta: fin - avecAD },
+    ].filter((m) => m.attendue || Math.abs(m.delta) > 0.00005),
   };
 }
 
