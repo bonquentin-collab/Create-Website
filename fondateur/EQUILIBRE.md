@@ -13,23 +13,23 @@ Rapport produit par `node tools/fondateur/equilibre.mjs 500` : 500 parties par s
 
 | Fin | Au hasard | Signe tout | Négociateur | Joueur appliqué |
 |---|---:|---:|---:|---:|
-| drag | 10,6 % | 0,0 % | 0,0 % | 0,0 % |
-| faillite | 6,2 % | 0,0 % | 0,0 % | 0,0 % |
-| liquidite | 8,0 % | 4,8 % | 4,6 % | 4,0 % |
-| produit | 20,6 % | 0,0 % | 0,0 % | 0,0 % |
-| vente | 54,6 % | 95,2 % | 95,4 % | 96,0 % |
-| **dont une vente** | **73,2 %** | **100,0 %** | **100,0 %** | **100,0 %** |
+| drag | 9,4 % | 0,0 % | 0,0 % | 0,0 % |
+| faillite | 6,0 % | 0,0 % | 0,0 % | 0,0 % |
+| liquidite | 9,0 % | 4,8 % | 3,2 % | 4,4 % |
+| produit | 19,4 % | 0,0 % | 0,0 % | 0,0 % |
+| vente | 56,2 % | 95,2 % | 96,8 % | 95,6 % |
+| **dont une vente** | **74,6 %** | **100,0 %** | **100,0 %** | **100,0 %** |
 
 ## Durée, part et gain
 
 | Mesure | Au hasard | Signe tout | Négociateur | Joueur appliqué |
 |---|---:|---:|---:|---:|
-| Durée médiane (mois) | 53 | 54 | 54 | 55 |
-| Votre part à la fin (médiane) | 37,1 % | 36,2 % | 53,9 % | 56,9 % |
-| Gain médian | 8,9 M€ | 43,5 M€ | 50,1 M€ | 49,5 M€ |
-| Gain du meilleur quart (75e centile) | 29,3 M€ | 87,7 M€ | 104,4 M€ | 99,9 M€ |
-| Levées signées par partie | 1,06 | 1,02 | 0,93 | 0,91 |
-| Levées qui ouvrent le « choc de dilution » | 94,5 % | 97,1 % | 98,9 % | 100,0 % |
+| Durée médiane (mois) | 49 | 53 | 48 | 55 |
+| Votre part à la fin (médiane) | 35,1 % | 37,1 % | 50,9 % | 55,0 % |
+| Gain médian | 7,9 M€ | 45,2 M€ | 29,6 M€ | 43,3 M€ |
+| Gain du meilleur quart (75e centile) | 24,8 M€ | 83,5 M€ | 67,2 M€ | 90,1 M€ |
+| Levées signées par partie | 1,04 | 0,97 | 0,92 | 0,91 |
+| Levées qui ouvrent le « choc de dilution » | 94,2 % | 96,3 % | 99,8 % | 99,8 % |
 
 ## Part des fondateurs après chaque levée (médiane)
 
@@ -37,16 +37,16 @@ Part de l’équipe fondatrice (vous et Inès, si elle est restée), puis la vô
 
 | Après la… | Repère Carta | Au hasard | Signe tout | Négociateur | Joueur appliqué |
 |---|---:|---:|---:|---:|---:|
-| Seed | 56,2 % | 59,8 % (vous 36,1 %, mois 12, 391 parties) | 59,1 % (vous 35,5 %, mois 11, 392 parties) | 65,8 % (vous 52,2 %, mois 20, 443 parties) | 67,8 % (vous 55,7 %, mois 21, 438 parties) |
-| Série A | 36,1 % | 39,7 % (vous 25,0 %, mois 28, 130 parties) | 36,0 % (vous 22,9 %, mois 28, 117 parties) | 49,9 % (vous 34,0 %, mois 36, 21 parties) | 51,0 % (vous 34,5 %, mois 39, 17 parties) |
-| Série B | 23 % | 25,4 % (vous 18,7 %, mois 37, 7 parties) | 23,3 % (vous 18,4 %, mois 41, 3 parties) | – | – |
+| Seed | 56,2 % | 59,6 % (vous 35,8 %, mois 12, 387 parties) | 59,1 % (vous 35,5 %, mois 10, 379 parties) | 65,8 % (vous 49,4 %, mois 20, 445 parties) | 67,8 % (vous 53,8 %, mois 21, 438 parties) |
+| Série A | 36,1 % | 41,4 % (vous 24,6 %, mois 28, 130 parties) | 36,6 % (vous 23,8 %, mois 27, 100 parties) | 49,4 % (vous 43,4 %, mois 34.5, 16 parties) | 51,0 % (vous 38,3 %, mois 39, 15 parties) |
+| Série B | 23 % | 28,3 % (vous 14,7 %, mois 41.5, 2 parties) | 23,7 % (vous 14,4 %, mois 93, 5 parties) | – | – |
 
 ## Cartes
 
-124820 cartes tirées en tout. Jamais tirées : aucune.
+119679 cartes tirées en tout. Jamais tirées : aucune.
 
-Les plus fréquentes : `pub` (7,6 %), `dette-technique` (6,6 %), `dev-gafam` (6,5 %), `burnout` (6,4 %), `churn` (6,4 %), `client-grand-compte` (6,3 %).
-Les plus rares : `secondaire` (226), `usa` (231), `pool-refresh` (231), `scandale` (466), `cfo` (565), `couper-burn` (1190).
+Les plus fréquentes : `pub` (7,4 %), `dette-technique` (6,4 %), `dev-gafam` (6,3 %), `churn` (6,2 %), `burnout` (6,2 %), `client-grand-compte` (6,0 %).
+Les plus rares : `secondaire` (204), `usa` (210), `pool-refresh` (215), `scandale` (448), `cfo` (551), `histoire-marco` (1030).
 
 ## Contrôles
 
