@@ -22,15 +22,21 @@
   <div class="calendrier" id="calendrier" aria-live="polite"></div>
   <button class="bouton-entete" id="btn-journal" type="button">Journal</button>
   <button class="bouton-entete" id="btn-lexique" type="button">Lexique</button>
+  <button class="bouton-entete" id="btn-musique" type="button" aria-pressed="false" title="Musique générée en direct (coupée par défaut)">Musique</button>
+  <button class="bouton-entete" id="btn-son" type="button" aria-pressed="true" title="Couper ou remettre les sons">Son</button>
   <button class="bouton-entete" id="btn-prof" type="button" aria-pressed="false" title="Surligne les pièges et montre toute la dilution, même cachée">Mode prof</button>
 </header>
+
+<p class="bandeau-partie" id="bandeau-partie" role="status" hidden></p>
 
 <div class="jauges" id="jauges"></div>
 
 <main class="plateau">
   <div class="scene">
     <div class="qui" id="qui"></div>
-    <article class="carte" id="carte" tabindex="-1" aria-live="polite"></article>
+    <div class="pioche">
+      <article class="carte" id="carte" tabindex="-1" aria-live="polite"></article>
+    </div>
     <div class="choix">
       <button class="g" id="btn-g" type="button"></button>
       <button class="d" id="btn-d" type="button"></button>
