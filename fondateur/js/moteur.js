@@ -1,6 +1,7 @@
 // Règles du jeu : le temps qui passe, les levées, les offres de rachat, les fins de partie.
 // Indépendant de la langue : les textes viennent de `contenus` (contenus/<langue>/index.js).
 import { lever, cascade, part, total, preferencesTotales } from './captable.js';
+import { REGLES } from './regles.js';
 import { clamp, bouger, diluer, noter, partVous, runway, jauges, feve, ajouterFile } from './etat.js';
 
 const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -20,9 +21,7 @@ export function valoMarche(e, etapeCible = Math.min(4, e.etape + 1)) {
   const qualite = 0.5 + (e.jauges.produit / 100) * 0.45 + (e.jauges.equipe / 100) * 0.25 + (e.jauges.investisseurs / 100) * 0.15;
   const base = 0.55 * traction + 0.45 * plancher * Math.min(1.4, traction / plancher + 0.35);
   let v = base * qualite * e.marche;
-  if (e.drapeaux.capitalMort) v *= 0.75;
-  if (e.drapeaux.ia) v *= 1.15;
-  if (e.drapeaux.us) v *= 1.25;
+  for (const [drapeau, facteur] of Object.entries(REGLES.valorisation)) if (e.drapeaux[drapeau]) v *= facteur;
   return v;
 }
 
@@ -258,11 +257,16 @@ export function piocher(e, contenus, rng) {
   return repetables[0] ?? null;
 }
 
+// Un choix : ses effets sur les jauges, écrits en données (jauges: { equipe: -5 }), puis son effet programmé.
+export function appliquerChoix(e, choix, rng) {
+  if (choix.jauges) bouger(e, choix.jauges);
+  choix.effet?.(e, rng);
+}
+
 // Applique un choix puis fait passer un mois (sauf pour les cartes d'information).
 export function jouer(e, carte, cote, rng) {
   if (carte.id) e.vus[carte.id] = e.mois;
-  const choix = cote === 'gauche' ? carte.g : carte.d;
-  choix.effet?.(e, rng);
+  appliquerChoix(e, cote === 'gauche' ? carte.g : carte.d, rng);
   if (!e.fin && !carte.sansTemps) passerMois(e);
   verifierFin(e);
   return e;
@@ -276,7 +280,7 @@ export function apercu(e, carte, cote) {
   const choix = cote === 'gauche' ? carte.g : carte.d;
   let seed = 7;
   const rngFixe = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  try { choix.effet?.(f, rngFixe); } catch { return {}; }
+  try { appliquerChoix(f, choix, rngFixe); } catch { return {}; }
   const apres = jauges(f);
   const res = {};
   for (const k of Object.keys(avant)) {
@@ -339,7 +343,13 @@ export function decomposer(e, o) {
       { cle: 'pool', delta: avecPool - naive },
       { cle: 'antiDilution', delta: avecAD - avecPool },
       { cle: 'conversion', delta: fin - avecAD },
-    ].filter((m) => m.attendue || Math.abs(m.delta) > 0.00005),
+    ].reduce((garde, m) => {
+      // Une marche minuscule (moins de 0,005 point) n'est pas dessinée, mais son écart passe à la précédente
+      // pour que la somme des marches retombe exactement sur la part finale.
+      if (m.attendue || Math.abs(m.delta) > 0.00005) garde.push(m);
+      else garde[garde.length - 1].delta += m.delta;
+      return garde;
+    }, []),
   };
 }
 

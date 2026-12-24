@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm test
 
   # Met à jour financements-ue/data/ et la commite sur main (planifié ou lancé à la main).

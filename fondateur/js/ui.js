@@ -1,6 +1,7 @@
 // Interface du jeu : rendu, glisser-déposer des cartes, fenêtres pédagogiques.
-import { nouvellePartie, partVous, runway, jauges, feve } from './etat.js';
-import { piocher, jouer, apercu, decrypter } from './moteur.js';
+import { partVous, runway, jauges, feve } from './etat.js';
+import { apercu, decrypter } from './moteur.js';
+import { creerPartie, avancer, rejouer, empreinte, graineEnTexte, lireGraine } from './partie.js';
 import { cascade } from './captable.js';
 import { contenus, lignesTermSheet } from './contenus/fr/index.js';
 import { terme } from './contenus/fr/lexique.js';
@@ -8,8 +9,10 @@ import { euros, eurosPrecis, pct, nombre, mois } from './contenus/fr/format.js';
 import { portrait } from './portraits.js';
 import { ICONES } from './icones.js';
 import { galette } from './galette.js';
-import { resultat, dessinerResultat, partager, telecharger } from './partage.js';
+import { resultat, dessinerResultat, partager, telecharger, ADRESSE } from './partage.js';
 import { tamponner, flotter, eclairer, pluieBillets, secouer, compter } from './effets.js';
+import { son, accord, sonActif, basculerSon } from './son.js';
+import { basculerMusique, humeurMusique } from './musique.js';
 
 const $ = (id) => document.getElementById(id);
 const stock = {
@@ -18,8 +21,11 @@ const stock = {
 };
 const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+let partie;
 let e;
 let carte;
+// Défi reçu par lien : ce qu'a fait l'ami·e avec la même graine.
+let defi = null;
 let prof = stock.lire('dilution-prof') === '1';
 let occupe = false;
 let derniereEntreeVue = 0;
@@ -34,20 +40,73 @@ const libelle = (l) => (typeof l === 'function' ? l(e) : l);
 
 // ───────── Démarrage ─────────
 
-function demarrer() {
+function demarrer(graine, choix = '') {
   partAffichee = null; galettePrecedente = null;
-  e = nouvellePartie();
-  contenus.debut(e);
-  derniereEntreeVue = 0;
+  partie = choix ? rejouer(contenus, graine, choix) : creerPartie(contenus, graine);
+  e = partie.e;
+  derniereEntreeVue = choix ? e.journal.length : 0;
   construireJauges();
+  enregistrer();
   suivante();
 }
 
 function suivante() {
-  carte = piocher(e, contenus, Math.random);
+  carte = partie.carte;
   occupe = false;
+  // La musique se fait plus sombre quand il reste moins d'un an de trésorerie.
+  humeurMusique(e.fin ? 0 : (12 - Math.min(12, runway(e))) / 10);
   rendre();
   if (e.fin) afficherFin();
+}
+
+// ───────── Partie enregistrée, défi par lien ─────────
+
+const CLE_PARTIE = 'dilution-partie';
+const VERSION = empreinte(contenus);
+function enregistrer() {
+  if (e.fin) { try { localStorage.removeItem(CLE_PARTIE); } catch { /* rien */ } return; }
+  stock.ecrire(CLE_PARTIE, JSON.stringify({ g: partie.graine, c: partie.choix, v: VERSION }));
+}
+function partieEnregistree() {
+  try {
+    const s = JSON.parse(stock.lire(CLE_PARTIE) || 'null');
+    if (s && s.v === VERSION && Number.isInteger(s.g) && /^[gd]*$/.test(s.c) && s.c.length) return s;
+  } catch { /* enregistrement illisible : on repart de zéro */ }
+  return null;
+}
+const entier = (x, max) => (/^\d{1,9}$/.test(x ?? '') && Number(x) <= max ? Number(x) : null);
+function lireDefi() {
+  const q = new URLSearchParams(location.search);
+  const g = lireGraine(q.get('defi'));
+  if (g === null) return null;
+  return { graine: g, part: entier(q.get('part'), 1000), gain: entier(q.get('gain'), 1e9) };
+}
+function lienDefi(part, gain) {
+  return `${ADRESSE}?defi=${graineEnTexte(partie.graine)}&part=${Math.round(part * 1000)}&gain=${Math.round(gain / 1000)}`;
+}
+function bandeau(html) {
+  const b = $('bandeau-partie');
+  b.innerHTML = html;
+  b.hidden = !html;
+}
+function lancer() {
+  defi = lireDefi();
+  if (defi) {
+    history.replaceState(null, '', location.pathname);
+    demarrer(defi.graine);
+    const cible = defi.part !== null ? ` Votre ami·e a fini avec <b>${pct(defi.part / 1000)}</b>${defi.gain !== null ? ` et <b>${euros(defi.gain * 1000)}</b> en poche` : ''}.` : '';
+    bandeau(`<span><b>Défi.</b> Même graine de départ que votre ami·e : mêmes tirages tant que vous faites les mêmes choix.${cible}</span>`);
+    return;
+  }
+  const s = partieEnregistree();
+  if (s) {
+    demarrer(s.g, s.c);
+    if (!e.fin) {
+      bandeau(`<span>Partie reprise au mois ${e.mois}.</span><button class="outil discret" type="button" data-action="nouvelle">Nouvelle partie</button>`);
+      return;
+    }
+  }
+  demarrer();
 }
 
 // ───────── Jauges ─────────
@@ -189,12 +248,12 @@ function corpsCarte() {
     const lignes = lignesTermSheet(o).map((l) => `<tr><th>${l.cle}</th><td>${prof && l.piege ? `<span class="piege">${l.val}</span>` : l.val}</td></tr>`).join('');
     return `<p class="ts-titre">Term sheet, strictement confidentielle</p>
       <p class="ts-fonds">${o.nom}${o.negociee ? ' <span class="ts-petit">après négociation</span>' : ''}</p>
-      <table class="ts">${lignes}</table><p class="ts-petit">${texteRiche(carte.texte)}</p>`;
+      <table class="ts">${lignes}</table><p class="ts-petit">${texteRiche(libelle(carte.texte))}</p>`;
   }
   if (carte.type === 'sortie') {
-    return `<p class="ts-titre">Offre de rachat${carte.sortie.acquihire ? ' (acqui-hire)' : ''}</p><p class="prix-sortie">${euros(carte.sortie.prix)}</p><p>${texteRiche(carte.texte)}</p>`;
+    return `<p class="ts-titre">Offre de rachat${carte.sortie.acquihire ? ' (acqui-hire)' : ''}</p><p class="prix-sortie">${euros(carte.sortie.prix)}</p><p>${texteRiche(libelle(carte.texte))}</p>`;
   }
-  return `<p>${texteRiche(carte.texte)}</p>`;
+  return `<p>${texteRiche(libelle(carte.texte))}</p>`;
 }
 
 function rendre() {
@@ -206,10 +265,11 @@ function rendre() {
   rendreJauges();
   rendreTable();
   if (!carte) return;
-  const r = contenus.roles[carte.qui] ?? contenus.roles.marche;
+  const qui = libelle(carte.qui);
+  const r = contenus.roles[qui] ?? contenus.roles.marche;
   // Les cartes de récit portent le portrait en grand ; les term sheets et offres de rachat restent des documents.
   const illustree = carte.type !== 'offre' && carte.type !== 'sortie';
-  $('qui').innerHTML = `${illustree ? '' : portrait(carte.qui, 58)}<div><strong>${r.nom}</strong><span>${r.role}</span></div>`;
+  $('qui').innerHTML = `${illustree ? '' : portrait(qui, 58)}<div><strong>${r.nom}</strong><span>${r.role}</span></div>`;
   apercus = {};
   const el = $('carte');
   // La nouvelle carte monte de la pioche, sans revenir de là où l'ancienne est partie.
@@ -222,7 +282,7 @@ function rendre() {
   const g = libelle(carte.g.label);
   const d = libelle(carte.d.label);
   el.innerHTML = `<div class="bandeau-choix gauche"><span>${g}</span>${effetsChoix('gauche')}</div><div class="bandeau-choix droite"><span>${d}</span>${effetsChoix('droite')}</div>
-    <div class="contenu">${corpsCarte()}</div>${illustree ? `<div class="illustration">${portrait(carte.qui, 132)}</div>` : ''}`;
+    <div class="contenu">${corpsCarte()}</div>${illustree ? `<div class="illustration">${portrait(qui, 132)}</div>` : ''}`;
   $('btn-g').innerHTML = carte.info ? '' : `<kbd>←</kbd> ${g}`;
   $('btn-d').innerHTML = carte.info ? `${d} <kbd>→</kbd>` : `${d} <kbd>→</kbd>`;
   $('btn-g').hidden = !!carte.info;
@@ -265,11 +325,13 @@ async function choisir(cote, vitesse = 0) {
   const sens = cote === 'gauche' ? -1 : 1;
   const tampon = texteTampon(cote);
   if (tampon) {
+    son('tampon', reduit ? 0 : 0.15);
     el.classList.remove('penche');
     await tamponner(el, tampon, sens);
   }
   el.classList.remove('arrivee', 'penche', 'pret');
   el.classList.add('sortie-anim');
+  son('glisse');
   // Lancée fort, la carte part plus vite.
   el.style.transitionDuration = vitesse > 1.2 ? '.18s' : '';
   el.style.transform = `perspective(900px) translateX(${sens * Math.max(560, innerWidth * 0.7)}px) translateY(40px) rotate(${sens * 24}deg) rotateY(${sens * 18}deg)`;
@@ -278,7 +340,9 @@ async function choisir(cote, vitesse = 0) {
   setTimeout(() => {
     el.classList.remove('sortie-anim');
     el.style.transitionDuration = '';
-    jouer(e, carte, cote, Math.random);
+    avancer(partie, contenus, cote);
+    if (!defi) bandeau('');
+    enregistrer();
     suivante();
     apresCoup(avant);
   }, reduit ? 0 : vitesse > 1.2 ? 170 : 260);
@@ -299,11 +363,15 @@ function apresCoup(avant) {
   }
   const dp = partVous(e) - avant.part;
   if (Math.abs(dp) > 0.0005) flotter($('part'), points(dp), dp > 0 ? 'hausse' : 'baisse fort');
+  const gainJauge = NOMS_JAUGES.some(([k]) => apres[k] - avant.jauges[k] >= 2);
+  if (dp < -0.0005 || pire <= -2) son('baisse', 0.25);
+  else if (gainJauge || dp > 0.0005) son('hausse', 0.25);
   const gain = e.tresorerie - avant.tresorerie;
   if (gain > 150_000 && gain > Math.abs(avant.tresorerie) * 0.4) {
     pluieBillets($('carte'), document.querySelector('[data-jauge="tresorerie"] .tube'), Math.min(22, 8 + Math.round(gain / 400_000)));
+    for (let i = 0; i < 6; i++) son('billet', 0.55 + i * 0.13 + Math.random() * 0.05);
   }
-  if (pire <= -15 || dp < -0.05) secouer(document.querySelector('.plateau'), pire <= -25 ? 1.4 : 1);
+  if (pire <= -15 || dp < -0.05) { secouer(document.querySelector('.plateau'), pire <= -25 ? 1.4 : 1); son('secousse'); }
 
   if (e.fin) return;
   const nouvelles = e.journal.slice(avant.journal);
@@ -584,6 +652,7 @@ function ouvrirChoc(d) {
     <p class="actions"><button class="bouton-plein" type="button" data-fermer>Compris</button><button class="outil discret" type="button" data-action="calcul-complet">Tout le calcul de la levée</button></p>
   </div>`, { large: true });
   chocCourant = d;
+  son('choc');
   compter($('choc-part'), esc.avant, esc.apres, (x) => pct(x), 1600);
 }
 let chocCourant = null;
@@ -654,9 +723,12 @@ function afficherFin() {
   const max = c[0]?.montant || 1;
   const clauses = e.journal.filter((j) => j.type === 'clause' || (j.type === 'dilution' && j.calcul));
   const record = Number(stock.lire('dilution-record') || 0);
+  // Vente : trois notes qui montent ; échec : trois qui descendent.
+  if (!f.sonne) { f.sonne = true; accord(vente ? [523.25, 659.25, 783.99, 1046.5] : [392, 329.63, 261.63], vente ? 0.1 : 0.18); }
   if (f.reel > record) stock.ecrire('dilution-record', String(Math.round(f.reel)));
   ouvrir(`<div class="fin">
     <h2>${t.titre}</h2><p style="color:var(--encre-douce)">${t.texte}</p>
+    ${defi?.part !== null && defi?.part !== undefined ? `<p class="duel">${(() => { const [a, b] = defi.gain !== null ? [Math.round(f.reel / 1000), defi.gain] : [Math.round(pctVous * 1000), defi.part]; return a > b ? 'Défi gagné' : a < b ? 'Défi perdu' : 'Égalité'; })()} : vous finissez avec <b>${pct(pctVous)}</b>, votre ami·e avec <b>${pct(defi.part / 1000)}</b>${defi.gain !== null ? ` (${euros(f.reel)} contre ${euros(defi.gain * 1000)})` : ''}.</p>` : ''}
     <div class="verdict">
       <div class="${vente && f.reel < (pctVous * f.prix + f.encaisse) * 0.97 ? 'naif' : ''}"><span class="montant">${euros(vente ? pctVous * f.prix + f.encaisse : 0)}</span><p>${vente ? `Ce que vous pensiez toucher : ${pct(pctVous)} de ${euros(f.prix)}${f.encaisse ? ', plus votre vente secondaire' : ''}.` : 'Ce que valent vos actions.'}</p></div>
       <div><span class="montant">${euros(f.reel)}</span><p>${vente ? (f.reel < (pctVous * f.prix + f.encaisse) * 0.97 ? `Ce que vous touchez vraiment, après ${euros(f.preferences)} de préférences de liquidation.` : `Ce que vous touchez vraiment. À ce prix, les investisseurs ont préféré convertir leurs ${euros(f.preferences)} de préférences : pas d'écart, cette fois.`) : f.encaisse ? 'Seule votre vente secondaire vous reste.' : 'Rien. Mais vous avez appris ce qu’est une préférence de liquidation.'}${record && f.reel > record ? ' Nouveau record !' : ''}</p></div>
@@ -668,8 +740,8 @@ function afficherFin() {
     </div>
     <div class="clauses"><h3>Ce que vous avez signé</h3>${clauses.length ? `<ul>${clauses.map((j) => `<li>Mois ${j.mois} : ${j.titre}</li>`).join('')}</ul>` : '<p>Rien du tout. Prudent.</p>'}</div>
     <div class="partage-fin"><img id="image-resultat" alt="" width="216" height="270" hidden>
-      <div><h3>Partager votre résultat</h3><p class="note">Une image avec votre part finale et ce que vous avez touché. Rien n'est envoyé sans vous.</p>
-      <p class="actions" style="margin-top:12px"><button class="bouton-plein" type="button" data-action="partager" disabled>Partager mon résultat</button><button class="outil discret" type="button" data-action="telecharger" disabled>Télécharger l'image</button></p>
+      <div><h3>Partager votre résultat</h3><p class="note">Une image avec votre part finale et ce que vous avez touché, et un lien qui lance un ami sur la même graine. Rien n'est envoyé sans vous.</p>
+      <p class="actions" style="margin-top:12px"><button class="bouton-plein" type="button" data-action="partager" disabled>Partager mon résultat</button><button class="outil discret" type="button" data-action="telecharger" disabled>Télécharger l'image</button><button class="outil discret" type="button" data-action="copier-defi">Copier le lien du défi</button></p>
       <p class="note" id="partage-etat" aria-live="polite"></p></div></div>
     <p class="actions"><button class="bouton-plein" type="button" data-action="rejouer">Rejouer</button><button class="outil discret" type="button" data-action="journal">Ouvrir le journal complet</button></p>
   </div>`, { large: true });
@@ -682,6 +754,7 @@ let imageFin = null;
 async function preparerPartage(part) {
   imageFin = null;
   const r = resultat(e, e.fin, part);
+  r.lien = lienDefi(part, e.fin.reel);
   const vars = getComputedStyle(document.documentElement);
   const teinte = (nom) => vars.getPropertyValue(nom).trim();
   const T = totalActions();
@@ -715,7 +788,12 @@ document.addEventListener('click', (ev) => {
   else if (t.dataset.action === 'calcul') (cache(carte.calcul).length ? ouvrirChoc(carte.calcul) : ouvrirCalcul(carte.calcul, { titre: 'Le calcul de cette levée', mois: e.mois }));
   else if (t.dataset.action === 'calcul-complet' && chocCourant) ouvrirCalcul(chocCourant, { titre: `Levée ${chocCourant.offre.serie} avec ${chocCourant.offre.nom}`, mois: e.mois });
   else if (t.dataset.action === 'journal') ouvrirJournal();
-  else if (t.dataset.action === 'rejouer') { $('fenetre').close(); demarrer(); }
+  else if (t.dataset.action === 'rejouer') { $('fenetre').close(); defi = null; bandeau(''); demarrer(); }
+  else if (t.dataset.action === 'nouvelle') { defi = null; bandeau(''); demarrer(); }
+  else if (t.dataset.action === 'copier-defi' && e.fin) {
+    const lien = lienDefi(partVous(e), e.fin.reel);
+    navigator.clipboard?.writeText(lien).then(() => { const z = $('partage-etat'); if (z) z.textContent = 'Lien du défi copié.'; }, () => prompt('Lien du défi :', lien));
+  }
   else if (t.dataset.action === 'partager' && imageFin) {
     partager(imageFin.blob, imageFin.r).then((r) => { const z = $('partage-etat'); if (z) z.textContent = r === 'telecharge' ? "Image téléchargée : ajoutez-la à votre message." : ''; });
   } else if (t.dataset.action === 'telecharger' && imageFin) telecharger(imageFin.blob);
@@ -736,10 +814,20 @@ btnProf.addEventListener('click', () => {
   stock.ecrire('dilution-prof', prof ? '1' : '0');
   rendre();
 });
+const btnSon = $('btn-son');
+btnSon.setAttribute('aria-pressed', String(sonActif()));
+btnSon.addEventListener('click', () => btnSon.setAttribute('aria-pressed', String(basculerSon())));
+const btnMusique = $('btn-musique');
+btnMusique.addEventListener('click', async () => {
+  btnMusique.disabled = true;
+  try { btnMusique.setAttribute('aria-pressed', String(await basculerMusique())); }
+  catch { btnMusique.textContent = 'Musique indisponible'; }
+  btnMusique.disabled = false;
+});
 addEventListener('resize', () => rendreJauges());
 
 brancherGlisser();
-demarrer();
+lancer();
 
 // Accès pour les tests de bout en bout.
-window.__dilution = { etat: () => e, carte: () => carte, choisir, image: () => imageFin, choc: ouvrirChoc };
+window.__dilution = { etat: () => e, carte: () => carte, partie: () => partie, choisir, image: () => imageFin, choc: ouvrirChoc };

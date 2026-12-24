@@ -42,29 +42,34 @@ function trouverPool(t) {
  * notes : BSA AIR / SAFE en attente [{ id, nom, montant, decote, plafondValo }] convertis à ce tour.
  */
 export function lever(table, o) {
+  const S = total(table);
+  const cible = o.poolCible ?? 0;
+  if (!(o.poolPreMoney && cible > 0)) return leverAvecPool(table, o, 0);
+  // Pool créé avant la levée : il doit peser `cible` une fois tout ajouté (argent du fonds, BSA AIR convertis,
+  // actions d'anti-dilution). On part de la formule fermée, puis on ajuste par point fixe sur le résultat complet.
+  const esop0 = table.find((d) => d.id === 'esop')?.actions ?? 0;
+  let ajout = poolPreMoney({ actionsExistantes: S, poolExistant: esop0, cible, montant: o.montant, preMoney: o.preMoney });
+  const premier = leverAvecPool(table, o, ajout);
+  let r = premier;
+  for (let i = 0; i < 200; i++) {
+    const suivant = Math.max(0, cible * total(r.table) - esop0);
+    if (Math.abs(suivant - ajout) <= 1e-9 * Math.max(1, ajout)) return r;
+    ajout = suivant;
+    r = leverAvecPool(table, o, ajout);
+  }
+  // Pas de point fixe : dans un effondrement du prix avec anti-dilution, chaque action de pool fait baisser le prix,
+  // ce qui crée encore plus d'actions d'anti-dilution. La cible est alors hors d'atteinte : on garde la formule fermée.
+  return { ...premier, poolIncomplet: true };
+}
+
+function leverAvecPool(table, o, ajoutAvant) {
   const t = copie(table);
   const esop = trouverPool(t);
   const S = total(t);
   const cible = o.poolCible ?? 0;
-  let ajoutPool = 0;
-  let prix;
-  if (o.poolPreMoney && cible > 0) {
-    ajoutPool = poolPreMoney({ actionsExistantes: S, poolExistant: esop.actions, cible, montant: o.montant, preMoney: o.preMoney });
-    // Les BSA AIR convertis s'ajoutent au capital après la levée : on ajuste le pool par point fixe
-    // pour qu'il pèse bien `cible` une fois tout converti.
-    if (o.notes?.length) {
-      for (let i = 0; i < 40; i++) {
-        const p = o.preMoney / (S + ajoutPool);
-        const actionsNotes = o.notes.reduce((s, n) => s + n.montant / Math.min(p * (1 - (n.decote ?? 0)), n.plafondValo ? n.plafondValo / S : Infinity), 0);
-        const T = S + ajoutPool + o.montant / p + actionsNotes;
-        ajoutPool = Math.max(0, cible * T - esop.actions);
-      }
-    }
-    esop.actions += ajoutPool;
-    prix = o.preMoney / (S + ajoutPool);
-  } else {
-    prix = o.preMoney / S;
-  }
+  let ajoutPool = ajoutAvant;
+  esop.actions += ajoutAvant;
+  const prix = o.preMoney / (S + ajoutAvant);
   const nouvelles = o.montant / prix;
 
   // Anti-dilution des préférentiels existants si le prix baisse (down round).
