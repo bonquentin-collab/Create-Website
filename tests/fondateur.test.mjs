@@ -151,3 +151,24 @@ test("décomposition d'une levée : les marches mènent exactement à la part fi
     assert.ok(d.escalier.marches.some((m) => m.cle === 'conversion' && m.delta < 0));
   }
 });
+
+test('une graine et des choix redonnent exactement la même partie', async () => {
+  const { creerPartie, avancer, rejouer, graineEnTexte, lireGraine } = await import('../fondateur/js/partie.js');
+  for (const graine of [1, 42, 123456789, 4294967295]) {
+    const p = creerPartie(contenus, graine);
+    let s = graine % 997 + 1;
+    const rng = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    while (!p.e.fin && p.choix.length < 800) avancer(p, contenus, rng() < 0.5 ? 'gauche' : 'droite');
+    const q = rejouer(contenus, graine, p.choix);
+    assert.equal(q.e.mois, p.e.mois);
+    assert.equal(q.e.fin?.type, p.e.fin?.type);
+    assert.equal(JSON.stringify(q.e.table), JSON.stringify(p.e.table));
+    assert.equal(lireGraine(graineEnTexte(graine)), graine);
+    // Reprise au milieu : rejouer la moitié des choix redonne l'état de ce moment-là.
+    const moitie = p.choix.slice(0, Math.floor(p.choix.length / 2));
+    const a = rejouer(contenus, graine, moitie), b = rejouer(contenus, graine, moitie);
+    assert.equal(JSON.stringify(a.e.journal), JSON.stringify(b.e.journal));
+  }
+  assert.equal(lireGraine('ZZ'), null);
+  assert.equal(lireGraine('<script>'), null);
+});

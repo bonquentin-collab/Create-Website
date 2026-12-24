@@ -237,3 +237,10 @@ body {
   .escalier .val { font-size: 15px; }
   .escalier .nom { font-size: 13.5px; }
 }
+
+/* ───────── Partie reprise, défi ───────── */
+.bandeau-partie { max-width: 1180px; margin: 10px auto -4px; padding: 8px 14px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
+  font: 500 14px/1.4 var(--titre); color: var(--sur-bureau); background: rgba(255, 255, 255, .08); border: 1px solid var(--bureau-trait); border-radius: 12px; }
+.bandeau-partie[hidden] { display: none; }
+.bandeau-partie .outil { padding: 4px 12px; font-size: 13px; }
+.fin .duel { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--stabilo); font: 600 16px/1.4 var(--titre); color: var(--encre); }

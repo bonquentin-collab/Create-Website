@@ -24,7 +24,7 @@ export function resultat(e, fin, part) {
     issue: (ISSUES[fin.type] ?? ISSUES.faillite)(fin, e.mois),
     naif: vente ? fin.naif + fin.encaisse : 0,
     reel: fin.reel,
-    message: `J'ai fini avec ${pct(part)} de ma boîte et ${euros(fin.reel)} en poche${vente && fin.reel < (fin.naif + fin.encaisse) * 0.97 ? `, au lieu des ${euros(fin.naif + fin.encaisse)} promis par la cap table` : ''}. Dilution, le jeu du fondateur :`,
+    message: `J'ai fini avec ${pct(part)} de ma boîte et ${euros(fin.reel)} en poche${vente && fin.reel < (fin.naif + fin.encaisse) * 0.97 ? `, au lieu des ${euros(fin.naif + fin.encaisse)} promis par la cap table` : ''}. Dilution, le jeu du fondateur. Fais mieux avec la même graine :`,
   };
 }
 
@@ -106,10 +106,11 @@ export async function dessinerResultat(r, parts) {
 // Partage natif avec l'image quand le navigateur le permet (téléphones), sinon téléchargement.
 export async function partager(blob, r) {
   const fichier = new File([blob], 'dilution-resultat.png', { type: 'image/png' });
-  const donnees = { title: 'Dilution, le jeu du fondateur', text: `${r.message} ${ADRESSE}` };
+  const lien = r.lien ?? ADRESSE;
+  const donnees = { title: 'Dilution, le jeu du fondateur', text: `${r.message} ${lien}` };
   try {
     if (navigator.canShare?.({ files: [fichier] })) { await navigator.share({ ...donnees, files: [fichier] }); return 'partage'; }
-    if (navigator.share) { await navigator.share({ ...donnees, url: ADRESSE }); return 'partage'; }
+    if (navigator.share) { await navigator.share({ ...donnees, url: lien }); return 'partage'; }
   } catch (err) {
     if (err?.name === 'AbortError') return 'annule';
   }
