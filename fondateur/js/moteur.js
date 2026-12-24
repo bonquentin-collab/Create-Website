@@ -23,6 +23,7 @@ export function valoMarche(e, etapeCible = Math.min(4, e.etape + 1)) {
   if (e.drapeaux.capitalMort) v *= 0.75;
   if (e.drapeaux.ia) v *= 1.15;
   if (e.drapeaux.us) v *= 1.25;
+  if (e.drapeaux.decoteConnue) v *= 0.9;
   return v;
 }
 

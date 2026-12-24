@@ -9,7 +9,7 @@ const aInvestisseurs = (e) => e.table.some((d) => d.categorie === 'investisseur'
 const ines = (e) => e.table.find((d) => d.id === 'ines');
 
 // Départ d'Inès : avec vesting, elle rend ce qui n'est pas acquis ; sans, elle garde tout.
-function departInes(e) {
+export function departInes(e) {
   const d = ines(e);
   if (!d) return;
   e.board.fondateurs = Math.max(1, e.board.fondateurs - 1);
@@ -71,7 +71,7 @@ export const CARTES = [
   // ───────── Équipe ─────────
   {
     id: 'ines-part', qui: 'ines', unique: true, poids: 0.8,
-    cond: (e) => e.mois >= 9 && e.mois <= 40 && !!ines(e) && !e.drapeaux.inesPartie,
+    cond: (e) => e.mois >= 9 && e.mois <= 40 && !!ines(e) && !e.drapeaux.inesPartie && !e.histoires?.ines,
     texte: "« J'ai reçu une offre d'un grand groupe. Un vrai salaire, des tickets resto, une mutuelle. Je crois que j'ai besoin de dormir. Je pars. »",
     g: { label: 'La laisser partir', effet: (e) => departInes(e) },
     d: {

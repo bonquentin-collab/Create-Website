@@ -186,3 +186,33 @@ test('répliques variées : plusieurs formes, stables pour une même partie et u
     assert.equal(varier({ graine: 7, mois: 12 }, cle, g), varier({ graine: 7, mois: 12 }, cle, g));
   }
 });
+
+test('histoires ink : le module compilé est à jour et chaque passage se lit', async () => {
+  const { compiler } = await import('../tools/fondateur/compiler-histoires.mjs');
+  const { readFileSync } = await import('node:fs');
+  assert.equal(readFileSync(new URL('../fondateur/js/contenus/fr/histoires.js', import.meta.url), 'utf8'), compiler(),
+    'relancer node tools/fondateur/compiler-histoires.mjs');
+  const { creerPartie, avancer, rejouer } = await import('../fondateur/js/partie.js');
+  const vues = new Set();
+  for (let graine = 1; graine <= 150; graine++) {
+    const p = creerPartie(contenus, graine);
+    let r = graine;
+    while (p.carte && !p.e.fin) {
+      if (p.carte.histoire) {
+        const t = p.carte.texte(p.e);
+        const g = p.carte.g.label(p.e);
+        const d = p.carte.d.label(p.e);
+        assert.ok(t && g && d && !/#/.test(t + g + d), `${p.carte.id} au mois ${p.e.mois}`);
+        assert.ok(contenus.roles[p.carte.qui(p.e)], `${p.carte.id} : personnage inconnu`);
+        vues.add(t.slice(0, 30));
+      }
+      r = (r * 16807) % 2147483647;
+      avancer(p, contenus, r % 2 ? 'gauche' : 'droite');
+    }
+    if (graine % 30 === 0) {
+      const bis = rejouer(contenus, graine, p.choix);
+      assert.deepEqual(bis.e.histoires, p.e.histoires);
+    }
+  }
+  assert.ok(vues.size >= 6, `seulement ${vues.size} passages vus`);
+});

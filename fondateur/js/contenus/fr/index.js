@@ -7,6 +7,7 @@ import { signerOffre, negocier, vendre, genererSortie, valoMarche, runway, partV
 import { bouger, noter } from '../../etat.js';
 import { preferencesTotales } from '../../captable.js';
 import { varier, G } from './variantes.js';
+import { ARCS } from './arcs.js';
 
 const info = (qui, texte, label = 'Continuer', extra = {}) => ({
   qui, texte, info: true, sansTemps: true,
@@ -63,7 +64,7 @@ function carteSortie(c, e) {
 
 export const contenus = {
   cadre: cadreFr,
-  cartes: CARTES,
+  cartes: [...CARTES, ...ARCS],
   roles: ROLES,
   lexique: LEXIQUE,
   debut(e) {

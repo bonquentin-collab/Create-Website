@@ -245,12 +245,12 @@ function corpsCarte() {
     const lignes = lignesTermSheet(o).map((l) => `<tr><th>${l.cle}</th><td>${prof && l.piege ? `<span class="piege">${l.val}</span>` : l.val}</td></tr>`).join('');
     return `<p class="ts-titre">Term sheet, strictement confidentielle</p>
       <p class="ts-fonds">${o.nom}${o.negociee ? ' <span class="ts-petit">après négociation</span>' : ''}</p>
-      <table class="ts">${lignes}</table><p class="ts-petit">${texteRiche(carte.texte)}</p>`;
+      <table class="ts">${lignes}</table><p class="ts-petit">${texteRiche(libelle(carte.texte))}</p>`;
   }
   if (carte.type === 'sortie') {
-    return `<p class="ts-titre">Offre de rachat${carte.sortie.acquihire ? ' (acqui-hire)' : ''}</p><p class="prix-sortie">${euros(carte.sortie.prix)}</p><p>${texteRiche(carte.texte)}</p>`;
+    return `<p class="ts-titre">Offre de rachat${carte.sortie.acquihire ? ' (acqui-hire)' : ''}</p><p class="prix-sortie">${euros(carte.sortie.prix)}</p><p>${texteRiche(libelle(carte.texte))}</p>`;
   }
-  return `<p>${texteRiche(carte.texte)}</p>`;
+  return `<p>${texteRiche(libelle(carte.texte))}</p>`;
 }
 
 function rendre() {
@@ -262,10 +262,11 @@ function rendre() {
   rendreJauges();
   rendreTable();
   if (!carte) return;
-  const r = contenus.roles[carte.qui] ?? contenus.roles.marche;
+  const qui = libelle(carte.qui);
+  const r = contenus.roles[qui] ?? contenus.roles.marche;
   // Les cartes de récit portent le portrait en grand ; les term sheets et offres de rachat restent des documents.
   const illustree = carte.type !== 'offre' && carte.type !== 'sortie';
-  $('qui').innerHTML = `${illustree ? '' : portrait(carte.qui, 58)}<div><strong>${r.nom}</strong><span>${r.role}</span></div>`;
+  $('qui').innerHTML = `${illustree ? '' : portrait(qui, 58)}<div><strong>${r.nom}</strong><span>${r.role}</span></div>`;
   apercus = {};
   const el = $('carte');
   // La nouvelle carte monte de la pioche, sans revenir de là où l'ancienne est partie.
@@ -278,7 +279,7 @@ function rendre() {
   const g = libelle(carte.g.label);
   const d = libelle(carte.d.label);
   el.innerHTML = `<div class="bandeau-choix gauche"><span>${g}</span>${effetsChoix('gauche')}</div><div class="bandeau-choix droite"><span>${d}</span>${effetsChoix('droite')}</div>
-    <div class="contenu">${corpsCarte()}</div>${illustree ? `<div class="illustration">${portrait(carte.qui, 132)}</div>` : ''}`;
+    <div class="contenu">${corpsCarte()}</div>${illustree ? `<div class="illustration">${portrait(qui, 132)}</div>` : ''}`;
   $('btn-g').innerHTML = carte.info ? '' : `<kbd>←</kbd> ${g}`;
   $('btn-d').innerHTML = carte.info ? `${d} <kbd>→</kbd>` : `${d} <kbd>→</kbd>`;
   $('btn-g').hidden = !!carte.info;
