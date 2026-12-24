@@ -339,7 +339,13 @@ export function decomposer(e, o) {
       { cle: 'pool', delta: avecPool - naive },
       { cle: 'antiDilution', delta: avecAD - avecPool },
       { cle: 'conversion', delta: fin - avecAD },
-    ].filter((m) => m.attendue || Math.abs(m.delta) > 0.00005),
+    ].reduce((garde, m) => {
+      // Une marche minuscule (moins de 0,005 point) n'est pas dessinée, mais son écart passe à la précédente
+      // pour que la somme des marches retombe exactement sur la part finale.
+      if (m.attendue || Math.abs(m.delta) > 0.00005) garde.push(m);
+      else garde[garde.length - 1].delta += m.delta;
+      return garde;
+    }, []),
   };
 }
 
