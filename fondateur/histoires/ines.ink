@@ -27,7 +27,7 @@ Inès pose son téléphone retourné sur la table. « Un concurrent m'a appelée
     Vous lui cédez 3 % du capital et augmentez son salaire de 4 k€ par mois. Elle reste, et vous le rappelle à chaque désaccord. # ceder 3 # burn +4000 # equipe +6 # pause 10
     -> leaver
 * [« Si tu veux partir, pars »]
-    {vesting: Elle part. Le vesting fait son travail : ce qu'elle n'a pas encore acquis revient à la société.|Elle part. Sans vesting, elle emporte toutes ses actions : une grosse part de votre capital appartient désormais à quelqu'un qui travaille chez un concurrent.} # depart # fin
+    {vesting:Elle part. Le vesting fait son travail : ce qu'elle n'a pas encore acquis revient à la société.|Elle part. Sans vesting, elle emporte toutes ses actions : une grosse part de votre capital appartient désormais à quelqu'un qui travaille chez un concurrent.} # depart # fin
     -> END
 
 === leaver ===

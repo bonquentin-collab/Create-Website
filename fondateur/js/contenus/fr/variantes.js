@@ -46,7 +46,7 @@ export const G = {
     origine: ['« #compliment# #valo# #presse# »', '« #compliment# #presse# #valo# »'],
     compliment: ['Franchement ? Tu es le meilleur fondateur que j’ai vu cette année.', 'Je l’ai dit à mes associés : toi, tu as le truc.', 'J’ai vu mille pitchs. Le tien m’a donné des frissons.', 'Tu me rappelles moi, en plus jeune. En plus doué, même.'],
     valo: ['La valo, c’est la meilleure du marché, crois-moi.', 'Personne ne te fera une valo pareille, personne.', 'Regarde la valo, juste la valo. Le reste, c’est du juridique.'],
-    presse: ['On signe ce soir et je t’invite à dîner.', 'Il faut signer avant vendredi, j’ai un comité.', 'Signe, et on parle des détails après, entre amis.', 'Mon avocat a déjà préparé tout le reste, tu n’as rien à lire.'],
+    presse: ['On signe ce soir et je t’invite à dîner.', 'Il faut signer avant vendredi, j’ai un comité.', 'Signe, et on parle des détails après, entre amis.', 'Mon avocat a déjà tout rédigé, tu n’as qu’à parapher.'],
   },
   corporate: {
     origine: ['« #croit# #apporte# #preemption# »'],
@@ -65,8 +65,8 @@ export const G = {
   // Les cartes qui reviennent le plus souvent (voir EQUILIBRE.md).
   pub: {
     origine: ['« #idee# #mais# »'],
-    idee: ['Si on double le budget d’acquisition payante, les courbes montent.', 'Mettons 30 k€ de plus en publicité ce mois-ci : les inscriptions vont exploser.', 'Un influenceur nous propose une campagne. Il a 800 000 abonnés, dont certains réels.'],
-    mais: ['Le coût par client aussi, mais les courbes montent.', 'Ce qu’ils feront ensuite, on verra.', 'On mesurera le retour sur investissement plus tard. Ou jamais.'],
+    idee: ['Si on double le budget d’acquisition payante, les courbes montent.', 'Doublons la publicité : 12 k€ de plus par mois, et les inscriptions vont exploser.', 'Doublons la publicité avec un influenceur. Il a 800 000 abonnés, dont certains réels.'],
+    mais: ['Le coût par client montera aussi, mais personne ne regarde ce chiffre.', 'Ce qu’ils feront ensuite, on verra.', 'On mesurera le retour sur investissement plus tard. Ou jamais.'],
   },
   detteTechnique: {
     origine: ['« #image# #delai# »'],
@@ -81,7 +81,7 @@ export const G = {
   },
   burnout: {
     origine: ['« #mine# #comparaison# »'],
-    mine: ['Tu as une petite mine.', 'Tu as maigri, non ?', 'Tu réponds à tes mails pendant le repas de famille.', 'Ta voix est bizarre au téléphone.'],
+    mine: ['Tu as une petite voix.', 'Je t’entends taper sur ton clavier pendant qu’on parle.', 'Tu m’as rappelée à minuit, mardi.', 'Ta voix est bizarre au téléphone.'],
     comparaison: ['Tu dors combien d’heures ? Ton cousin, lui, est chez EDF et il a des RTT.', 'Ta sœur, elle, part en vacances trois fois par an.', 'Ton père dit que tu devrais te reposer. Il ne dit jamais rien, ton père.'],
   },
   churn: {
