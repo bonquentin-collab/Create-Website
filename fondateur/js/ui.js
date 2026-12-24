@@ -11,6 +11,7 @@ import { ICONES } from './icones.js';
 import { galette } from './galette.js';
 import { resultat, dessinerResultat, partager, telecharger, ADRESSE } from './partage.js';
 import { tamponner, flotter, eclairer, pluieBillets, secouer, compter } from './effets.js';
+import { son, accord, sonActif, basculerSon } from './son.js';
 
 const $ = (id) => document.getElementById(id);
 const stock = {
@@ -320,11 +321,13 @@ async function choisir(cote, vitesse = 0) {
   const sens = cote === 'gauche' ? -1 : 1;
   const tampon = texteTampon(cote);
   if (tampon) {
+    son('tampon', reduit ? 0 : 0.15);
     el.classList.remove('penche');
     await tamponner(el, tampon, sens);
   }
   el.classList.remove('arrivee', 'penche', 'pret');
   el.classList.add('sortie-anim');
+  son('glisse');
   // Lancée fort, la carte part plus vite.
   el.style.transitionDuration = vitesse > 1.2 ? '.18s' : '';
   el.style.transform = `perspective(900px) translateX(${sens * Math.max(560, innerWidth * 0.7)}px) translateY(40px) rotate(${sens * 24}deg) rotateY(${sens * 18}deg)`;
@@ -356,11 +359,15 @@ function apresCoup(avant) {
   }
   const dp = partVous(e) - avant.part;
   if (Math.abs(dp) > 0.0005) flotter($('part'), points(dp), dp > 0 ? 'hausse' : 'baisse fort');
+  const gainJauge = NOMS_JAUGES.some(([k]) => apres[k] - avant.jauges[k] >= 2);
+  if (dp < -0.0005 || pire <= -2) son('baisse', 0.25);
+  else if (gainJauge || dp > 0.0005) son('hausse', 0.25);
   const gain = e.tresorerie - avant.tresorerie;
   if (gain > 150_000 && gain > Math.abs(avant.tresorerie) * 0.4) {
     pluieBillets($('carte'), document.querySelector('[data-jauge="tresorerie"] .tube'), Math.min(22, 8 + Math.round(gain / 400_000)));
+    for (let i = 0; i < 6; i++) son('billet', 0.55 + i * 0.13 + Math.random() * 0.05);
   }
-  if (pire <= -15 || dp < -0.05) secouer(document.querySelector('.plateau'), pire <= -25 ? 1.4 : 1);
+  if (pire <= -15 || dp < -0.05) { secouer(document.querySelector('.plateau'), pire <= -25 ? 1.4 : 1); son('secousse'); }
 
   if (e.fin) return;
   const nouvelles = e.journal.slice(avant.journal);
@@ -641,6 +648,7 @@ function ouvrirChoc(d) {
     <p class="actions"><button class="bouton-plein" type="button" data-fermer>Compris</button><button class="outil discret" type="button" data-action="calcul-complet">Tout le calcul de la levée</button></p>
   </div>`, { large: true });
   chocCourant = d;
+  son('choc');
   compter($('choc-part'), esc.avant, esc.apres, (x) => pct(x), 1600);
 }
 let chocCourant = null;
@@ -711,6 +719,8 @@ function afficherFin() {
   const max = c[0]?.montant || 1;
   const clauses = e.journal.filter((j) => j.type === 'clause' || (j.type === 'dilution' && j.calcul));
   const record = Number(stock.lire('dilution-record') || 0);
+  // Vente : trois notes qui montent ; échec : trois qui descendent.
+  if (!f.sonne) { f.sonne = true; accord(vente ? [523.25, 659.25, 783.99, 1046.5] : [392, 329.63, 261.63], vente ? 0.1 : 0.18); }
   if (f.reel > record) stock.ecrire('dilution-record', String(Math.round(f.reel)));
   ouvrir(`<div class="fin">
     <h2>${t.titre}</h2><p style="color:var(--encre-douce)">${t.texte}</p>
@@ -800,6 +810,9 @@ btnProf.addEventListener('click', () => {
   stock.ecrire('dilution-prof', prof ? '1' : '0');
   rendre();
 });
+const btnSon = $('btn-son');
+btnSon.setAttribute('aria-pressed', String(sonActif()));
+btnSon.addEventListener('click', () => btnSon.setAttribute('aria-pressed', String(basculerSon())));
 addEventListener('resize', () => rendreJauges());
 
 brancherGlisser();
