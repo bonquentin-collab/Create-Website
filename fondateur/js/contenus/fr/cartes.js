@@ -2,6 +2,7 @@
 // Une carte : { id, qui, texte, g: { label, effet(e, rng) }, d: {…}, cond(e), poids, unique, delai, force }
 import { bouger, diluer, noter, partVous } from '../../etat.js';
 import { annuler, emettre, ceder, part, total } from '../../captable.js';
+import { varier, G } from './variantes.js';
 
 const k = (x) => `${Math.round(x / 1000).toLocaleString('fr-FR')} k€`;
 const aInvestisseurs = (e) => e.table.some((d) => d.categorie === 'investisseur');
@@ -103,13 +104,13 @@ export const CARTES = [
   },
   {
     id: 'dev-gafam', qui: 'cto', delai: 14,
-    texte: "« Ta meilleure développeuse a une offre d'un géant américain : +40 % de salaire et un toboggan dans les bureaux. »",
+    texte: (e) => varier(e, 'devGafam', G.devGafam),
     g: { label: 'On ne peut pas suivre', effet: (e) => bouger(e, { equipe: -14, produit: -10 }) },
     d: { label: 'Contre-offre en BSPCE', effet: (e) => { e.burn += 2_000; bouger(e, { equipe: 8 }); } },
   },
   {
     id: 'burnout', qui: 'mere', delai: 16,
-    texte: "« Tu as une petite mine. Tu dors combien d'heures ? Ton cousin, lui, est chez EDF et il a des RTT. »",
+    texte: (e) => varier(e, 'burnout', G.burnout),
     g: { label: 'Prendre deux semaines', effet: (e) => bouger(e, { equipe: 8, produit: -4 }) },
     d: { label: "Je tiendrai", effet: (e) => bouger(e, { equipe: -10, produit: 4 }) },
   },
@@ -140,7 +141,7 @@ export const CARTES = [
   // ───────── Produit ─────────
   {
     id: 'dette-technique', qui: 'cto', delai: 14,
-    texte: "« Le code ressemble à un plat de spaghetti que quelqu'un aurait renversé. Il me faut trois mois pour tout refaire. »",
+    texte: (e) => varier(e, 'detteTechnique', G.detteTechnique),
     g: { label: 'Plus tard, on livre', effet: (e) => { bouger(e, { produit: -10, equipe: -5 }); e.croissanceBonus += 0.01; } },
     d: { label: 'Trois mois de refonte', effet: (e) => { bouger(e, { produit: 16, equipe: 5 }); e.croissanceBonus -= 0.02; } },
   },
@@ -167,7 +168,7 @@ export const CARTES = [
   },
   {
     id: 'client-grand-compte', qui: 'corporate', delai: 18,
-    texte: "« Notre groupe veut signer 300 k€ par an. Il nous faut juste six fonctionnalités sur mesure, et nous payons à 120 jours, comme toujours. »",
+    texte: (e) => varier(e, 'grandCompte', G.grandCompte),
     g: { label: 'Rester sur notre produit', effet: (e) => bouger(e, { produit: 4 }) },
     d: { label: 'Signer le grand compte', effet: (e) => { e.mrr += 25_000; e.tresorerie -= 75_000; bouger(e, { produit: -12, equipe: -6 }); } },
   },
@@ -175,7 +176,7 @@ export const CARTES = [
   // ───────── Traction ─────────
   {
     id: 'pub', qui: 'cto', delai: 10,
-    texte: "« Si on double le budget d'acquisition payante, les courbes montent. Le coût par client aussi, mais les courbes montent. »",
+    texte: (e) => varier(e, 'pub', G.pub),
     g: { label: 'Croissance organique', effet: (e) => bouger(e, { investisseurs: -3 }) },
     d: { label: 'Doubler le budget', effet: (e) => { e.burn += 12_000; e.croissanceBonus += 0.045; } },
   },
@@ -199,7 +200,7 @@ export const CARTES = [
   },
   {
     id: 'churn', qui: 'marche', delai: 12, cond: (e) => e.mois >= 8,
-    texte: 'Votre troisième plus gros client résilie. Il trouve un concurrent « plus simple ».',
+    texte: (e) => varier(e, 'churn', G.churn),
     g: { label: 'Comprendre pourquoi', effet: (e) => { e.mrr *= 0.92; bouger(e, { produit: 8 }); } },
     d: { label: 'Remises pour les autres', effet: (e) => { e.mrr *= 0.88; bouger(e, { investisseurs: 2 }); } },
   },

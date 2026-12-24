@@ -6,17 +6,7 @@ import { euros, pct, mois } from './format.js';
 import { signerOffre, negocier, vendre, genererSortie, valoMarche, runway, partVous } from '../../moteur.js';
 import { bouger, noter } from '../../etat.js';
 import { preferencesTotales } from '../../captable.js';
-
-const ACCROCHES = {
-  propre: "« J'ai lu vos chiffres deux fois. Voici une offre standard, sans surprise. Je préfère vous prévenir : je lis aussi les annexes. »",
-  flatteur: "« Franchement ? Tu es le meilleur fondateur que j'ai vu cette année. La valo, c'est la meilleure du marché, crois-moi. On signe ce soir et je t'invite à dîner. »",
-  corporate: "« Notre groupe croit énormément en vous. Nous apportons de l'argent et des synergies. Le droit de préemption ? Une simple formalité. »",
-  croissance: "« On aime les boîtes qui scalent. Notre préférence est un peu participative, mais plafonnée : c'est très standard chez nous. »",
-};
-const APRES_NEGO = {
-  mieux: "« Bon. J'ai parlé à mes associés. On peut faire un geste. »",
-  pareil: "« C'est notre dernière offre. À prendre ou à laisser. »",
-};
+import { varier, G } from './variantes.js';
 
 const info = (qui, texte, label = 'Continuer', extra = {}) => ({
   qui, texte, info: true, sansTemps: true,
@@ -42,7 +32,7 @@ function carteOffre(c, e) {
   const o = c.offre;
   return {
     type: 'offre', qui: o.perso, offre: o,
-    texte: c.issue ? APRES_NEGO[c.issue] : ACCROCHES[o.profil],
+    texte: c.issue ? varier(e, `nego-${o.id}`, G[c.issue]) : varier(e, `offre-${o.id}`, G[o.profil]),
     g: o.negociee
       ? { label: 'Refuser', effet: (et) => { noter(et, { type: 'evenement', titre: `Offre de ${o.nom} refusée`, texte: '' }); } }
       : { label: 'Négocier', effet: (et, rng) => negocier(et, o, rng) },

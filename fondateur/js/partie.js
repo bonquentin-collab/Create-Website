@@ -38,6 +38,7 @@ export function empreinte(contenus) {
 export function creerPartie(contenus, graine = nouvelleGraine()) {
   const rng = generateur(graine);
   const e = nouvellePartie();
+  e.graine = graine >>> 0;
   contenus.debut(e);
   const p = { graine: graine >>> 0, choix: '', e, rng, carte: null };
   p.carte = piocher(e, contenus, rng);

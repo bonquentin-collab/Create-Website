@@ -172,3 +172,17 @@ test('une graine et des choix redonnent exactement la même partie', async () =>
   assert.equal(lireGraine('ZZ'), null);
   assert.equal(lireGraine('<script>'), null);
 });
+
+test('répliques variées : plusieurs formes, stables pour une même partie et un même mois', async () => {
+  const { varier, G } = await import('../fondateur/js/contenus/fr/variantes.js');
+  for (const [cle, g] of Object.entries(G)) {
+    const formes = new Set();
+    for (let graine = 0; graine < 200; graine++) {
+      const t = varier({ graine, mois: 3 }, cle, g);
+      assert.ok(!t.includes('#'), `${cle} : symbole non développé dans « ${t} »`);
+      formes.add(t);
+    }
+    assert.ok(formes.size >= 2, `${cle} : une seule forme`);
+    assert.equal(varier({ graine: 7, mois: 12 }, cle, g), varier({ graine: 7, mois: 12 }, cle, g));
+  }
+});
