@@ -12,6 +12,7 @@ import { galette } from './galette.js';
 import { resultat, dessinerResultat, partager, telecharger, ADRESSE } from './partage.js';
 import { tamponner, flotter, eclairer, pluieBillets, secouer, compter } from './effets.js';
 import { son, accord, sonActif, basculerSon } from './son.js';
+import { basculerMusique, humeurMusique } from './musique.js';
 
 const $ = (id) => document.getElementById(id);
 const stock = {
@@ -52,6 +53,8 @@ function demarrer(graine, choix = '') {
 function suivante() {
   carte = partie.carte;
   occupe = false;
+  // La musique se fait plus sombre quand il reste moins d'un an de trésorerie.
+  humeurMusique(e.fin ? 0 : (12 - Math.min(12, runway(e))) / 10);
   rendre();
   if (e.fin) afficherFin();
 }
@@ -814,6 +817,13 @@ btnProf.addEventListener('click', () => {
 const btnSon = $('btn-son');
 btnSon.setAttribute('aria-pressed', String(sonActif()));
 btnSon.addEventListener('click', () => btnSon.setAttribute('aria-pressed', String(basculerSon())));
+const btnMusique = $('btn-musique');
+btnMusique.addEventListener('click', async () => {
+  btnMusique.disabled = true;
+  try { btnMusique.setAttribute('aria-pressed', String(await basculerMusique())); }
+  catch { btnMusique.textContent = 'Musique indisponible'; }
+  btnMusique.disabled = false;
+});
 addEventListener('resize', () => rendreJauges());
 
 brancherGlisser();
